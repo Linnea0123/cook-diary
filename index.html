@@ -51,7 +51,12 @@ window.imgCacheSrc = function (src) {
     background: white; 
     /* border-bottom: 1px solid #eee; 可选删除 */
     overflow-x: auto; 
+    scrollbar-width: none;          /* 手机端隐藏横向滚轴（仍可滑动） */
+    -ms-overflow-style: none;
 }
+.category-filter-bar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.calendar-category-filter { scrollbar-width: none; -ms-overflow-style: none; }
+.calendar-category-filter::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 .filter-cat { 
     font-size: 0.7rem; 
@@ -1430,6 +1435,51 @@ textarea.auto-height {
 </style>
 </head>
 <body>
+<script>
+/* 排序三角图标：用户提供的实心三角 SVG（原始方向尖朝上）。desc → 旋转180°朝下，asc → 朝上 */
+function sortTriSvg(dir) {
+    var rot = (dir === 'asc') ? 0 : 180;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 256 256" fill="currentColor" style="flex:0 0 auto;transform:rotate(' + rot + 'deg)"><path d="M236.78,211.81A24.34,24.34,0,0,1,215.45,224H40.55a24.34,24.34,0,0,1-21.33-12.19,23.51,23.51,0,0,1,0-23.72L106.65,36.22a24.76,24.76,0,0,1,42.7,0L236.8,188.09A23.51,23.51,0,0,1,236.78,211.81Z"/></svg>';
+}
+window.sortTriSvg = sortTriSvg;
+</script>
+<style>
+/* 排序按钮统一：等高、内容垂直居中、字号一致 */
+#sortByCountBtn, #sortByNameBtn,
+#sortRecipeCountBtn, #sortRecipeDateBtn, #sortRecipeFavBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 10px !important;
+    box-sizing: border-box !important;
+    font-size: 0.66rem !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+}
+#sortByCountBtn > svg, #sortByNameBtn > svg,
+#sortRecipeCountBtn > svg, #sortRecipeDateBtn > svg {
+    display: block !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    vertical-align: 0 !important;
+}
+#sortRecipeFavBtn > span {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    line-height: 1 !important;
+}
+#sortRecipeFavBtn > span > svg {
+    display: block !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    vertical-align: 0 !important;
+}
+</style>
 <header class="app-header">
     <header class="app-header">
     <div style="display: flex; justify-content: space-between; align-items: center; max-width: 632px; margin: 0 auto;">
@@ -1464,8 +1514,8 @@ textarea.auto-height {
     <span class="filter-cat" data-cat="蛋白质">蛋白质</span>
     <span class="filter-cat" data-cat="油脂">油脂</span>
     <span class="filter-cat" data-cat="水果">水果</span>
-    <span class="filter-cat" data-cat="配菜">配菜</span>
-    <span class="filter-cat" data-cat="调料">调料</span>
+    <span class="filter-cat" data-cat="配菜" style="display:none;">配菜</span>
+    <span class="filter-cat" data-cat="调料" style="display:none;">调料</span>
     <span class="filter-cat" data-cat="饮品">饮品</span>
 </div>
             <div id="weeklyListContainer"></div>
@@ -1570,8 +1620,8 @@ textarea.auto-height {
     <!-- 右侧内容区 -->
     <div class="menu-right">
         <div class="menu-toolbar-row" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <span id="sortByCountBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #e8f5e9; color: #2c5e2a;">🔽 次数</span>
-            <span id="sortByNameBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #f5f5f5; color: #999;">🔽 日期</span>
+            <span id="sortByCountBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #e8f5e9; color: #2c5e2a;"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 256 256" fill="currentColor" style="flex:0 0 auto;transform:rotate(180deg)"><path d="M236.78,211.81A24.34,24.34,0,0,1,215.45,224H40.55a24.34,24.34,0,0,1-21.33-12.19,23.51,23.51,0,0,1,0-23.72L106.65,36.22a24.76,24.76,0,0,1,42.7,0L236.8,188.09A23.51,23.51,0,0,1,236.78,211.81Z"/></svg>次数</span>
+            <span id="sortByNameBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #f5f5f5; color: #999;"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 256 256" fill="currentColor" style="flex:0 0 auto;transform:rotate(180deg)"><path d="M236.78,211.81A24.34,24.34,0,0,1,215.45,224H40.55a24.34,24.34,0,0,1-21.33-12.19,23.51,23.51,0,0,1,0-23.72L106.65,36.22a24.76,24.76,0,0,1,42.7,0L236.8,188.09A23.51,23.51,0,0,1,236.78,211.81Z"/></svg>日期</span>
             <div style="flex: 1; min-width: 100px; display: flex; justify-content: flex-end; align-items: center; gap: 6px;">
                 <input type="text" id="searchMenuInput" placeholder="🔍 搜索" style="padding: 4px 10px; border-radius: 20px; border: 1px solid #ddd; font-size: 0.65rem; width: 100%; max-width: 110px;">
                 <button class="add-menu-btn" id="addMenuBtn" style="flex-shrink:0;">+ 追加</button>
@@ -1613,9 +1663,9 @@ textarea.auto-height {
     <!-- 右侧内容区 -->
     <div class="menu-right">
         <div class="menu-toolbar-row" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <span id="sortRecipeCountBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #e8f5e9; color: #2c5e2a;">🔽 次数</span>
-            <span id="sortRecipeDateBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #f5f5f5; color: #999;">🔽 日期</span>
-            <span id="sortRecipeFavBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #f5f5f5; color: #999;">♡ 收藏</span>
+            <span id="sortRecipeCountBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #e8f5e9; color: #2c5e2a;"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 256 256" fill="currentColor" style="flex:0 0 auto;transform:rotate(180deg)"><path d="M236.78,211.81A24.34,24.34,0,0,1,215.45,224H40.55a24.34,24.34,0,0,1-21.33-12.19,23.51,23.51,0,0,1,0-23.72L106.65,36.22a24.76,24.76,0,0,1,42.7,0L236.8,188.09A23.51,23.51,0,0,1,236.78,211.81Z"/></svg>次数</span>
+            <span id="sortRecipeDateBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #f5f5f5; color: #999;"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 256 256" fill="currentColor" style="flex:0 0 auto;transform:rotate(180deg)"><path d="M236.78,211.81A24.34,24.34,0,0,1,215.45,224H40.55a24.34,24.34,0,0,1-21.33-12.19,23.51,23.51,0,0,1,0-23.72L106.65,36.22a24.76,24.76,0,0,1,42.7,0L236.8,188.09A23.51,23.51,0,0,1,236.78,211.81Z"/></svg>日期</span>
+            <span id="sortRecipeFavBtn" style="cursor: pointer; padding: 4px 8px; border-radius: 16px; background: #f5f5f5; color: #999;">收藏</span>
             <div style="flex: 1; min-width: 100px; display: flex; justify-content: flex-end; align-items: center; gap: 6px;">
                 <input type="text" id="searchRecipeInput" placeholder="🔍 搜索" style="padding: 4px 10px; border-radius: 20px; border: 1px solid #ddd; font-size: 0.65rem; width: 100%; max-width: 110px;">
                 <button class="add-menu-btn" id="addRecipeBtn" style="flex-shrink:0;">+ 追加</button>
@@ -2373,6 +2423,18 @@ function favHeartSvg(color, size) {
         + '<path fill="' + color + '" d="' + FAV_HEART_PATH + '"/></svg>';
 }
 window.__favHeartSvg = favHeartSvg;
+
+// 实心爱心：只用外轮廓（去掉中间镂空的第二段路径），跟排序三角一样是实色块
+var FAV_HEART_SOLID_PATH = (function () {
+    var i = FAV_HEART_PATH.indexOf('z');
+    return i > 0 ? FAV_HEART_PATH.slice(0, i + 1) : FAV_HEART_PATH;
+})();
+function favHeartSvgSolid(color, size) {
+    size = size || 16;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 611.993 611.993" style="display:block;width:' + size + 'px;height:' + size + 'px;">'
+        + '<path fill="' + color + '" d="' + FAV_HEART_SOLID_PATH + '"/></svg>';
+}
+window.__favHeartSvgSolid = favHeartSvgSolid;
 
 function showRecipeDetail(recipeName, target) {
     // 传 id 优先按 id 找，兼容老的按名称调用
@@ -4632,6 +4694,74 @@ function saveRecipeItems() {
     try {
         localStorage.setItem(RECIPE_STORE_KEY, JSON.stringify({ items: recipeItemsList, nextId: nextRecipeId }));
     } catch (e) { console.error('保存菜谱页数据失败', e); }
+    // 菜谱库改动也顺带触发云端自动同步（与餐单数据共用同一份 Gitee 备份）
+    try {
+        if (window._recipeRestoring) return;
+        if (isFirstLoad) return;
+        if (window._syncTimer) clearTimeout(window._syncTimer);
+        window._syncTimer = setTimeout(() => { try { silentSyncToGist(); } catch (e) {} }, 5000);
+    } catch (e) {}
+}
+
+// ===== 云端同步：菜谱库（recipe_items_v1）也参与上传 / 恢复 / 合并 =====
+function cloudRecipeSnapshot() {
+    ensureRecipeLoaded();
+    const list = (recipeItemsList || []).slice();
+    return {
+        recipeItems: list,
+        nextRecipeId: (typeof nextRecipeId === 'number' && nextRecipeId > 0) ? nextRecipeId : list.length + 1
+    };
+}
+
+// 覆盖式恢复（从云端恢复按钮）
+function restoreRecipeItemsFromCloud(imported) {
+    if (!imported || !Array.isArray(imported.recipeItems)) return 0;
+    window._recipeRestoring = true;
+    try {
+        const list = imported.recipeItems;
+        recipeItemsList = list;
+        const maxId = list.reduce((m, r) => Math.max(m, parseInt(r && r.id, 10) || 0), 0);
+        nextRecipeId = (typeof imported.nextRecipeId === 'number' && imported.nextRecipeId > maxId)
+            ? imported.nextRecipeId
+            : maxId + 1;
+        try { saveRecipeItems(); } catch (e) {}
+        try { if (typeof renderRecipeManagement === 'function') renderRecipeManagement(); } catch (e) {}
+        return list.length;
+    } finally {
+        window._recipeRestoring = false;
+    }
+}
+
+// 增量合并（自动合并，按 updatedAt / registered 取新）
+function mergeRecipeItemsFromCloud(imported) {
+    if (!imported || !Array.isArray(imported.recipeItems)) return { added: 0, updated: 0 };
+    window._recipeRestoring = true;
+    try {
+        ensureRecipeLoaded();
+        let added = 0, updated = 0;
+        for (const cloudItem of imported.recipeItems) {
+            if (!cloudItem) continue;
+            const idx = (recipeItemsList || []).findIndex(local => String(local.id) === String(cloudItem.id));
+            if (idx === -1) {
+                recipeItemsList.push(cloudItem);
+                added++;
+            } else {
+                const localItem = recipeItemsList[idx];
+                const lt = new Date(localItem.updatedAt || localItem.registered || '1970-01-01');
+                const ct = new Date(cloudItem.updatedAt || cloudItem.registered || '1970-01-01');
+                if (ct > lt) { recipeItemsList[idx] = cloudItem; updated++; }
+            }
+        }
+        const maxId = (recipeItemsList || []).reduce((m, r) => Math.max(m, parseInt(r && r.id, 10) || 0), 0);
+        nextRecipeId = Math.max(nextRecipeId || 1, maxId + 1, imported.nextRecipeId || 1);
+        if (added || updated) {
+            try { saveRecipeItems(); } catch (e) {}
+            try { if (typeof renderRecipeManagement === 'function') renderRecipeManagement(); } catch (e) {}
+        }
+        return { added, updated };
+    } finally {
+        window._recipeRestoring = false;
+    }
 }
 
 // ===== 胶囊取色的通用兜底：名字归一化 + 菜谱库懒加载 =====
@@ -4866,11 +4996,13 @@ function bindRecipeViewEvents() {
             if (!btn) return;
             const on = (currentRecipeSortMode === mode);
             if (mode === 'fav') {
-                const heart = window.__favHeartSvg ? window.__favHeartSvg(on ? '#2c5e2a' : '#b9b9b9', 10) : (on ? '♥' : '♡');
-                btn.innerHTML = '<span style="display:inline-flex; align-items:center; gap:3px;">' + heart + labelMap[mode] + '</span>';
+                // 收藏：实心爱心 + 文字（与排序三角同为实色块）
+                const heart = window.__favHeartSvgSolid ? window.__favHeartSvgSolid(on ? '#2c5e2a' : '#b9b9b9', 10) : (on ? '♥' : '♡');
+                btn.innerHTML = '<span style="display:inline-flex; align-items:center; gap:5px; line-height:1;">' + heart + labelMap[mode] + '</span>';
             } else {
-                const icon = (currentRecipeSortDir === 'desc' ? '🔽 ' : '🔼 ');
-                btn.innerHTML = icon + labelMap[mode];
+                // 只有当前生效的那个按钮显示真实方向，另一个一律复位成降序（尖朝下）
+                const dir = (currentRecipeSortMode === mode) ? currentRecipeSortDir : 'desc';
+                btn.innerHTML = sortTriSvg(dir) + labelMap[mode];
             }
             btn.style.background = on ? '#e8f5e9' : '#f5f5f5';
             btn.style.color = on ? '#2c5e2a' : '#999';
@@ -5508,9 +5640,8 @@ if (sortByCountBtn) {
             currentSortMode = 'count';
             currentSortDirection = 'desc';
         }
-        // 更新按钮图标和样式
-        const icon = currentSortDirection === 'desc' ? '🔽' : '🔼';
-        sortByCountBtn.innerHTML = icon + ' 次数';
+        // 更新按钮样式（三角 + 文字）
+        sortByCountBtn.innerHTML = sortTriSvg(currentSortDirection) + '次数';
         sortByCountBtn.style.background = '#e8f5e9';
         sortByCountBtn.style.color = '#2c5e2a';
         
@@ -5518,7 +5649,7 @@ if (sortByCountBtn) {
         if (sortByNameBtn) {
             sortByNameBtn.style.background = '#f5f5f5';
             sortByNameBtn.style.color = '#999';
-            sortByNameBtn.innerHTML = '🔽 日期';
+            sortByNameBtn.innerHTML = sortTriSvg('desc') + '日期';
         }
         renderMenuManagement();
     });
@@ -5536,9 +5667,8 @@ if (sortByNameBtn) {
             currentSortMode = 'date';
             currentSortDirection = 'desc';
         }
-        // 更新按钮图标和样式
-        const icon = currentSortDirection === 'desc' ? '🔽' : '🔼';
-        sortByNameBtn.innerHTML = icon + ' 日期';
+        // 更新按钮样式（三角 + 文字）
+        sortByNameBtn.innerHTML = sortTriSvg(currentSortDirection) + '日期';
         sortByNameBtn.style.background = '#e8f5e9';
         sortByNameBtn.style.color = '#2c5e2a';
         
@@ -5546,7 +5676,7 @@ if (sortByNameBtn) {
         if (sortByCountBtn) {
             sortByCountBtn.style.background = '#f5f5f5';
             sortByCountBtn.style.color = '#999';
-            sortByCountBtn.innerHTML = '🔽 次数';
+            sortByCountBtn.innerHTML = sortTriSvg('desc') + '次数';
         }
         renderMenuManagement();
     });
@@ -7108,7 +7238,9 @@ async function uploadToGist() {
         wishItems: wishItems,
         shoppingItems: shoppingItems,
         nextId: nextId,
-        nextWishId: nextWishId
+        nextWishId: nextWishId,
+        recipeItems: (typeof recipeItemsList !== 'undefined' ? recipeItemsList : []),
+        nextRecipeId: (typeof nextRecipeId !== 'undefined' ? nextRecipeId : 1)
     };
     const content = JSON.stringify(exportData, null, 2);
     try {
@@ -7132,6 +7264,7 @@ async function restoreFromGist() {
         if (imported.mealData) MEAL_DATA = imported.mealData;
         if (imported.menuItems) menuItemsList = imported.menuItems;
         if (imported.nextId) nextId = imported.nextId;
+        restoreRecipeItemsFromCloud(imported);
         saveDataToLocal();
         renderWeeklyList();
         renderCalendar();
@@ -7204,7 +7337,9 @@ async function _silentSyncToGist() {
         wishItems: wishItems,
         shoppingItems: shoppingItems,
         nextId: nextId,
-        nextWishId: nextWishId
+        nextWishId: nextWishId,
+        recipeItems: (typeof recipeItemsList !== 'undefined' ? recipeItemsList : []),
+        nextRecipeId: (typeof nextRecipeId !== 'undefined' ? nextRecipeId : 1)
     };
     const content = JSON.stringify(exportData, null, 2);
     
@@ -7362,6 +7497,14 @@ async function autoRestoreFromCloud() {
         
         if (imported.nextId && imported.nextId > nextId) nextId = imported.nextId;
         if (imported.nextWishId && imported.nextWishId > nextWishId) nextWishId = imported.nextWishId;
+        
+        // 合并菜谱页（独立库 recipe_items_v1）
+        const recipeMerge = mergeRecipeItemsFromCloud(imported);
+        addedCount += recipeMerge.added;
+        updatedCount += recipeMerge.updated;
+        if (recipeMerge.added || recipeMerge.updated) {
+            console.log(`✅ 合并菜谱页: 新增 ${recipeMerge.added} 道，更新 ${recipeMerge.updated} 道`);
+        }
         
         recalculateAllUsageCounts();
         saveDataToLocal();
@@ -7639,10 +7782,12 @@ async function uploadToGistWithSpin() {
         wishItems: wishItems,
         shoppingItems: shoppingItems,
         nextId: nextId,
-        nextWishId: nextWishId
+        nextWishId: nextWishId,
+        recipeItems: (typeof recipeItemsList !== 'undefined' ? recipeItemsList : []),
+        nextRecipeId: (typeof nextRecipeId !== 'undefined' ? nextRecipeId : 1)
     };
     const content = JSON.stringify(exportData, null, 2);
-    console.log(`📦 [手动上传] 数据大小: ${(content.length / 1024).toFixed(1)} KB`);
+    console.log(`📦 [手动上传] 数据大小: ${(content.length / 1024).toFixed(1)} KB，含菜谱 ${(exportData.recipeItems || []).length} 道`);
     
     try {
         console.log('🔄 [手动上传] 上传数据到 Gitee 仓库...');
@@ -7709,6 +7854,10 @@ async function restoreFromGistWithSpin() {
         }
         if (imported.nextId) nextId = imported.nextId;
         if (imported.nextWishId) nextWishId = imported.nextWishId;
+        
+        // 恢复菜谱页（独立库 recipe_items_v1）
+        const restoredRecipes = restoreRecipeItemsFromCloud(imported);
+        console.log(`✅ [手动恢复] 加载了 ${restoredRecipes} 道菜谱`);
         
         // 重新计算使用次数
         recalculateAllUsageCounts();
@@ -8846,6 +8995,12 @@ function xhsSetCategory(cat) {
         tag.style.color = on ? 'white' : '#444';
     });
 }
+// 做法不带序号：把行首的 “1.” “2、” “（3）” “第4步” “⑤” “步骤6：” 统一剥掉
+function xhsStripStepNums(text) {
+    return String(text == null ? '' : text).split('\n').map(function (line) {
+        return line.replace(/^\s*(?:步骤\s*\d+\s*[：:、.．]?|第\s*[0-9一二三四五六七八九十]+\s*步\s*[：:、.．]?|[（(]\s*\d+\s*[)）]\s*|\d+\s*[\.．、)）](?=\s|[^0-9０-９])|[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]\s*)\s*/, '').replace(/\s+$/, '');
+    }).join('\n');
+}
 async function importRecipeFromLink() {
     var rawInput = (prompt('粘贴小红书链接或分享口令，其余全自动：', '') || '').trim();
     if (!rawInput) return;
@@ -8866,7 +9021,7 @@ async function importRecipeFromLink() {
         document.getElementById('editRecipeName').value = d.name || '';
         document.getElementById('editRecipeUrl').value = d.recipeUrl || url;
         document.getElementById('editRecipeIngredients').value = d.ingredients || '';
-        document.getElementById('editRecipeMethod').value = d.method || '';
+        document.getElementById('editRecipeMethod').value = xhsStripStepNums(d.method || '');
         var season = (d.seasoning || '').split('\n').filter(function(x) { return x.trim(); });
         document.getElementById('editRecipeSeasoning').value = season.join('\n');
         if (typeof loadCustomSeasonings === 'function' && typeof saveCustomSeasonings === 'function' && season.length) {
@@ -9532,12 +9687,18 @@ function renderMethodImagesEditable() {
 
   var CSS = ''
     + '.category-filter-bar{position:relative;}'
-    + '#personSwitch{position:absolute;left:0.45rem;top:50%;transform:translateY(-50%);display:flex;align-items:center;z-index:2;}'
-    + '#personSwitch button{font-size:0.66rem;line-height:1;padding:5px 12px;border:none;border-radius:16px;'
-    + 'color:#fff;cursor:pointer;white-space:nowrap;min-width:46px;text-align:center;'
-    + 'transition:background .18s ease,color .18s ease;}'
-    + '#personSwitch button[data-person="mom"]{background:#4a7c3f;}'
-    + '#personSwitch button[data-person="baby"]{background:#eb5c94;}';
+    + '#personSwitch{position:absolute;left:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;}'
+    + '#personSwitch button{background:none;border:none;padding:0;line-height:0;'
+    + 'cursor:pointer;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}';
+
+  var MOM_COLOR = '#ffb400';    // 妈妈：黄
+  var BABY_COLOR = '#eb5c94';   // 汤汤：粉
+  function personHeartSvg(color, size) {
+    size = size || 20;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 48 48" style="display:block;">'
+      + '<path fill="' + color + '" fill-rule="evenodd" d="M24,40S7,35.578,7,18.482C7,13.245,11.349,8,16.714,8A10.088,10.088,0,0,1,24,11.556,10.088,10.088,0,0,1,31.286,8C36.651,8,41,13.245,41,18.482,41,35.523,24,40,24,40Z"/></svg>';
+  }
+  window.__personHeartSvg = personHeartSvg;
 
   function applyState() {
     window.currentPersonView = state;
@@ -9546,8 +9707,8 @@ function renderMethodImagesEditable() {
       var b = sw.querySelector('button');
       if (b) {
         b.setAttribute('data-person', state);
-        b.textContent = (state === 'baby') ? '汤汤' : '妈妈';
-        b.title = (state === 'baby') ? '点一下切回妈妈' : '点一下看汤汤';
+        b.innerHTML = personHeartSvg(state === 'baby' ? BABY_COLOR : MOM_COLOR);
+        b.title = (state === 'baby') ? '汤汤（点一下切回妈妈）' : '妈妈（点一下看汤汤）';
       }
     }
     try { localStorage.setItem(LS_KEY, state); } catch (e) {}
@@ -9559,12 +9720,16 @@ function renderMethodImagesEditable() {
   }
 
   function buildSwitch() {
-    var bar = document.querySelector('#listView .category-filter-bar');
-    if (!bar || document.getElementById('personSwitch')) return;
+    var tabBar = document.querySelector('.app-header .tab-bar');
+    if (!tabBar || document.getElementById('personSwitch')) return;
+    var row = tabBar.parentElement;
+    // 挂在 632px 内容容器上：心形落在界面范围（卡片/内容区）的最左侧，而不是浏览器窗口最左
+    if (!row) return;
+    if (getComputedStyle(row).position === 'static') row.style.position = 'relative';
     var box = document.createElement('div');
     box.id = 'personSwitch';
-    box.innerHTML = '<button type="button" data-person="mom">妈妈</button>';
-    bar.insertBefore(box, bar.firstChild);
+    box.innerHTML = '<button type="button" data-person="mom">' + personHeartSvg(MOM_COLOR) + '</button>';
+    row.appendChild(box);
     box.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-person]') : null;
       if (!b) return;
@@ -9574,6 +9739,20 @@ function renderMethodImagesEditable() {
     });
   }
 
+  // 让心形左边缘与下面「12/14 (一)」日期文字的左边线对齐（随窗口/列表变化自动跟随）
+  function alignHeart() {
+    var box = document.getElementById('personSwitch');
+    if (!box) return;
+    var row = box.parentElement;
+    var cell = document.querySelector('#weeklyListContainer .weekly-table .date-cell');
+    if (!row || !cell) return;
+    var pad = parseFloat(getComputedStyle(cell).paddingLeft) || 0;
+    var target = cell.getBoundingClientRect().left + pad - row.getBoundingClientRect().left;
+    if (!isFinite(target)) return;
+    box.style.left = Math.round(target) + 'px';
+  }
+  window.__alignPersonHeart = alignHeart;
+
   function boot() {
     var st = document.createElement('style');
     st.textContent = CSS;
@@ -9581,6 +9760,25 @@ function renderMethodImagesEditable() {
     buildSwitch();
     applyState();
     rerender();
+    setTimeout(alignHeart, 0);
+    setTimeout(alignHeart, 300);
+    window.addEventListener('resize', alignHeart);
+    // 列表每次重绘后自动重新对齐
+    try {
+      if (typeof window.renderWeeklyList === 'function' && !window.__wrAligned) {
+        window.__wrAligned = true;
+        var _rw = window.renderWeeklyList;
+        window.renderWeeklyList = function () {
+          var r = _rw.apply(this, arguments);
+          setTimeout(alignHeart, 0);
+          return r;
+        };
+      }
+    } catch (e) {}
+    try {
+      var c = document.getElementById('weeklyListContainer');
+      if (c && window.MutationObserver) new MutationObserver(function () { alignHeart(); }).observe(c, { childList: true, subtree: true });
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
