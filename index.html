@@ -9532,21 +9532,23 @@ function renderMethodImagesEditable() {
 
   var CSS = ''
     + '.category-filter-bar{position:relative;}'
-    + '#personSwitch{position:absolute;left:0.45rem;top:50%;transform:translateY(-50%);display:flex;align-items:center;'
-    + 'background:#f0f0f0;border-radius:20px;padding:2px;gap:2px;z-index:2;}'
-    + '#personSwitch button{font-size:0.66rem;line-height:1;padding:4px 9px;border:none;border-radius:16px;'
-    + 'background:transparent;color:#999;cursor:pointer;white-space:nowrap;transition:all .18s ease;}'
-    + '#personSwitch button.active[data-person="mom"]{background:#4a7c3f;color:#fff;}'
-    + '#personSwitch button.active[data-person="baby"]{background:#ff9800;color:#fff;}';
+    + '#personSwitch{position:absolute;left:0.45rem;top:50%;transform:translateY(-50%);display:flex;align-items:center;z-index:2;}'
+    + '#personSwitch button{font-size:0.66rem;line-height:1;padding:5px 12px;border:none;border-radius:16px;'
+    + 'color:#fff;cursor:pointer;white-space:nowrap;min-width:46px;text-align:center;'
+    + 'transition:background .18s ease,color .18s ease;}'
+    + '#personSwitch button[data-person="mom"]{background:#4a7c3f;}'
+    + '#personSwitch button[data-person="baby"]{background:#eb5c94;}';
 
   function applyState() {
     window.currentPersonView = state;
     var sw = document.getElementById('personSwitch');
     if (sw) {
-      sw.querySelectorAll('button').forEach(function (b) {
-        if (b.getAttribute('data-person') === state) b.classList.add('active');
-        else b.classList.remove('active');
-      });
+      var b = sw.querySelector('button');
+      if (b) {
+        b.setAttribute('data-person', state);
+        b.textContent = (state === 'baby') ? '汤汤' : '妈妈';
+        b.title = (state === 'baby') ? '点一下切回妈妈' : '点一下看汤汤';
+      }
     }
     try { localStorage.setItem(LS_KEY, state); } catch (e) {}
   }
@@ -9561,15 +9563,12 @@ function renderMethodImagesEditable() {
     if (!bar || document.getElementById('personSwitch')) return;
     var box = document.createElement('div');
     box.id = 'personSwitch';
-    box.innerHTML = '<button type="button" data-person="mom">妈妈</button>'
-                  + '<button type="button" data-person="baby">汤汤</button>';
+    box.innerHTML = '<button type="button" data-person="mom">妈妈</button>';
     bar.insertBefore(box, bar.firstChild);
     box.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-person]') : null;
       if (!b) return;
-      var next = b.getAttribute('data-person');
-      if (next === state) return;
-      state = next;
+      state = (state === 'baby') ? 'mom' : 'baby';
       applyState();
       rerender();
     });
