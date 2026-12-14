@@ -1622,16 +1622,7 @@ const GITEE_OWNER = 'jiawei0123';
 const GITEE_REPO  = 'cook-diary';
 const GITEE_BRANCH = 'master';
 const GITEE_DATA_FILE = 'recipe_data.json';
-// 一次性注入令牌：访问 页面?gct=GitCode令牌&gt=Gitee令牌 后自动存本机并从地址栏抹掉，方便多设备配置
-(function(){
-    try {
-        var m = location.search.match(/[?&]gct=([^&]+)/);
-        var g = location.search.match(/[?&]gt=([^&]+)/);
-        if (m && m[1]) localStorage.setItem(GITCODE_TOKEN_KEY, decodeURIComponent(m[1]));
-        if (g && g[1]) localStorage.setItem(GITEE_TOKEN_KEY, decodeURIComponent(g[1]));
-        if ((m && m[1]) || (g && g[1])) history.replaceState(null, '', location.pathname);
-    } catch(e) {}
-})();
+// 令牌只在「云端同步设置」里手动填写并存入本机 localStorage，不从 URL 参数读取，避免明文出现在链接/历史记录中
 const LAST_MERGE_DATE_KEY = STORAGE_PREFIX + 'last_merge_date';
 let isFirstLoad = true;
 let currentSortMode = 'count';  // 'count' 或 'name'
@@ -2176,10 +2167,10 @@ async function handleLocalImageUpload(file, previewElement, onDataUrl, onThumbna
     // 创建上传Promise（不等待，让它在后台执行）
     window._pendingImagePromise = (async () => {
         try {
-            if (isGitCodeConfigured()) {
+            if (isGiteeConfigured()) {
                 const compressedFile = await compressImage(file, 800, 800, 0.7);
                 const imageUrl = await uploadImageToGitHub(compressedFile);
-                console.log('图片上传成功，GitCode 链接:', imageUrl);
+                console.log('图片上传成功，Gitee 链接:', imageUrl);
                 if (onDataUrl) onDataUrl(imageUrl);
                 return imageUrl;
             } else {
@@ -5048,16 +5039,28 @@ function utf8FromB64(b64) {
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder('utf-8').decode(bytes);
 }
+// Gitee API 错误码翻译成人话，方便定位（手机端/电脑端分别排查）
+function giteeErrMsg(status) {
+    if (status === 401 || status === 403) return '令牌无效或权限不足（HTTP ' + status + '），请在设置里重新填写 Gitee 私人令牌';
+    if (status === 404) return '仓库或文件不存在（HTTP 404），请检查仓库是否公开、文件名是否正确';
+    if (status >= 500) return 'Gitee 服务暂时不可用（HTTP ' + status + '），请稍后重试';
+    return '读取失败（HTTP ' + status + '）';
+}
 // 读：contents API（有 CORS 头，raw 直链无 CORS 会被浏览器拦截）；返回 base64 需解码
 async function giteeReadData() {
     const token = loadGiteeToken();
-    if (!token) throw new Error('请先配置 Gitee 令牌');
+    if (!token) throw new Error('请先在本机设置里填写 Gitee 令牌');
     const api = 'https://gitee.com/api/v5/repos/' + GITEE_OWNER + '/' + GITEE_REPO + '/contents/' + GITEE_DATA_FILE;
     const url = api + '?access_token=' + encodeURIComponent(token) + '&ref=' + GITEE_BRANCH + '&t=' + Date.now();
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error('读取云端失败: ' + res.status);
+    let res;
+    try {
+        res = await fetch(url, { cache: 'no-store' });
+    } catch (e) {
+        throw new Error('连不上 Gitee，请检查手机网络（HTTP 请求被拦截或超时）');
+    }
+    if (!res.ok) throw new Error(giteeErrMsg(res.status));
     const gj = await res.json();
-    if (!gj || !gj.content) throw new Error('云端数据为空');
+    if (!gj || !gj.content) throw new Error('云端数据为空（仓库里没有 recipe_data.json）');
     return utf8FromB64(gj.content);
 }
 // 写：contents API，先取 sha 再 PUT 更新（首次用 POST 创建）；Gitee 要求 content 为 base64
@@ -5088,40 +5091,33 @@ async function giteeWriteData(content) {
         throw new Error('上传失败: ' + res.status + ' ' + detail);
     }
 }
-// 上传图片到 GitCode 仓库，返回可直接 <img src> 加载的直链
+// 上传图片到 Gitee 仓库，返回可直接 <img src> 加载的 raw 直链
+// （跟文字数据同一个仓库 cook-diary、同一个 Gitee 令牌；公开仓库 raw 直链免鉴权可显示）
 async function uploadImageToGitHub(file) {
-    const token = loadGitCodeToken();
-    if (!token) throw new Error('请先在「设置 → GitHub设置」里填写 GitCode 令牌');
+    const token = loadGiteeToken();
+    if (!token) throw new Error('请先在设置里填写 Gitee 令牌');
     const ts = Date.now();
     const rnd = Math.random().toString(36).substring(2, 8);
     let ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
     if (!/^[a-z0-9]+$/.test(ext)) ext = 'jpg';
     const fileName = ts + '_' + rnd + '.' + ext;
+    const path = 'images/' + fileName;
     const base64 = await fileToBase64(file);
     const content = base64.split(',')[1];
-    const api = 'https://api.gitcode.com/api/v5/repos/' + GITCODE_OWNER + '/' + GITCODE_REPO;
-    const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept': 'application/json' };
-    // 1) 上传
-    const up = await fetch(api + '/contents/' + fileName, {
-        method: 'POST', headers: headers,
-        body: JSON.stringify({ content: content, encoding: 'base64', message: 'Upload image: ' + fileName, branch: GITCODE_BRANCH })
+    const api = 'https://gitee.com/api/v5/repos/' + GITEE_OWNER + '/' + GITEE_REPO + '/contents/' + path;
+    const payload = { access_token: token, content: content, message: 'Upload image: ' + fileName, branch: GITEE_BRANCH };
+    const up = await fetch(api, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
     });
     if (!up.ok) {
-        let msg = ''; try { const e = await up.json(); msg = e.error_message || e.message || ''; } catch (_) {}
-        throw new Error('GitCode 上传失败 (HTTP ' + up.status + ')' + (msg ? ': ' + msg : ''));
+        let msg = ''; try { msg = (await up.text()).substring(0, 150); } catch (_) {}
+        throw new Error('Gitee 图片上传失败 (HTTP ' + up.status + ') ' + msg);
     }
-    // 2) 取官方 download_url —— 形如 raw.gitcode.com/.../blobs/<sha>/文件名
-    //    注意：GitCode 的 raw/<分支>/路径 会返回占位 SVG，只有 blobs/<sha> 才是真图片
-    const info = await fetch(api + '/contents/' + fileName + '?ref=' + GITCODE_BRANCH, { method: 'GET', headers: headers });
-    if (!info.ok) throw new Error('获取图片直链失败 (HTTP ' + info.status + ')');
-    const d = await info.json();
-    let url = d && d.download_url;
-    if (!url) {
-        const sha = d && d.sha;
-        if (!sha) throw new Error('上传成功但未取到图片直链');
-        url = 'https://raw.gitcode.com/' + GITCODE_OWNER + '/' + GITCODE_REPO + '/blobs/' + sha + '/' + fileName;
-    }
-    console.log('GitCode 图片直链:', url);
+    // 公开仓库 raw 直链，<img> 可直接显示；老图片仍走 GitCode 直链，互不影响
+    const url = 'https://gitee.com/' + GITEE_OWNER + '/' + GITEE_REPO + '/raw/' + GITEE_BRANCH + '/' + path;
+    console.log('Gitee 图片直链:', url);
     return url;
 }
 
@@ -6159,9 +6155,9 @@ if (methodImageInput) {
             const compressedFile = await compressImage(file, 800, 800, 0.7);
             
             let imageUrl = '';
-            if (isGitCodeConfigured()) {
+            if (isGiteeConfigured()) {
                 imageUrl = await uploadImageToGitHub(compressedFile);
-                console.log('GitCode上传返回的URL:', imageUrl);
+                console.log('Gitee上传返回的URL:', imageUrl);
             } else {
                 const reader = new FileReader();
                 imageUrl = await new Promise((resolve) => {
