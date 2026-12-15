@@ -54,7 +54,7 @@ window.imgCacheSrc = function (src) {
         .main-container { max-width: 632px; margin: 0 auto; }
         .app-header { 
     background: white; 
-    padding: 0.3rem 1rem 0.2rem 1rem;  /* 底部内边距减小 */
+    padding: 5px 16px 3px 16px;  /* 整数像素：iOS 上 0.3rem=4.8px 这类分数值会让顶栏文字发虚 */
     position: sticky; 
     top: 0; 
     z-index: 100; 
@@ -106,15 +106,17 @@ window.imgCacheSrc = function (src) {
 /* 胶囊右侧的本周数量 */
 .filter-cat .fc-num, .calendar-filter-cat .fc-num { margin-left: 4px; font-size: 0.9em; font-weight: 600; opacity: .75; }
 /* 计划页「食材」切换按钮：与普通分类胶囊区分 */
-.ingredients-view-btn { background: #fff2e6 !important; color: #d07a20 !important; border: 1px solid #ffd4a8; font-weight: 600; }
-.ingredients-view-btn.active { background: #ff9d3d !important; color: #fff !important; border-color: #ff9d3d; }
+.ingredients-view-btn { background: #fff2e6 !important; color: #d07a20 !important; border: none !important; font-weight: 400 !important; }
+.ingredients-view-btn.active { background: #d07a20 !important; color: #fff !important; border: none !important; font-weight: 400 !important; }
 
 
 
 .weekly-table { width: 100%; border-collapse: collapse; }
         .weekly-table tr { border-bottom: 1px solid #f0f0f0; }
         .weekly-table td { padding: 0.8rem 0.6rem; vertical-align: top; }
-        .date-cell { width: 75px; font-size: 0.75rem; color: #555; cursor: pointer; white-space: nowrap; font-weight: 500; line-height: 1.2; }
+        .date-cell { width: 38px; font-size: 0.75rem; color: #555; cursor: pointer; white-space: nowrap; font-weight: 500; line-height: 1.25; text-align: center; padding-left: 0; padding-right: 0; }
+        .date-cell .date-md { display: block; font-size: 0.75rem; font-weight: 500; text-align: center; }
+        .date-cell .date-wd { display: block; font-size: 0.66rem; font-weight: 400; color: #a5a5a5; margin-top: 1px; text-align: center; }
         .date-cell:hover { color: #2c5e2a; }
         /* 小圆点：绿=妈妈有记录、橙=汤汤有记录（只在收起时显示在右侧正文区） */
         .day-dots { display: flex; align-items: center; gap: 3px; }
@@ -160,7 +162,9 @@ window.imgCacheSrc = function (src) {
     background: #f8f8f8; 
     border: 1px solid #e0e0e0; 
     border-radius: 14px; 
-    padding: 3px 8px 1px;  /* 上下不对称补偿：CJK 字面在行盒里偏上 0.9px，补 1px 后视觉居中 */
+    /* 上 2px / 下 1px：原来 3px/1px 实测把文字压低了（iPhone 截图逐像素量上留白 9.8、下 8.0，
+       即偏下约 0.9px），上下一起减 1px 后基本回到正中 */
+    padding: 2px 8px 1px;
     font-size: 0.7rem;
     cursor: pointer;
     margin: 2px 4px 2px 0;  /* 添加右边距和下边距，增加标签间距 */
@@ -168,7 +172,7 @@ window.imgCacheSrc = function (src) {
 }
 .no-record { font-size: 0.7rem; color: #ccc; cursor: pointer; }
 /* 计划页空白行：没有记录时整行留白，点空白处直接进「食材/菜谱」选择 */
-.weekly-table td.meals-cell { min-height: 22px; }
+.weekly-table td.meals-cell { min-height: 22px; padding-left: 0; padding-right: 4px; }
         footer { font-size: 0.6rem; color: #bbb; text-align: center; padding: 0.6rem; border-top: 1px solid #f0f0f0; }
         .calendar-header { background: white; padding: 0.8rem; text-align: center; border-bottom: 1px solid #eee; }
         .calendar-header h2 { font-size: 1rem; font-weight: 500; color: #444; }
@@ -188,16 +192,65 @@ window.imgCacheSrc = function (src) {
         .cal-day.empty { background: transparent; border: none; cursor: default; pointer-events: none; }
         .cal-day.today { background: #e8f5e3; border-color: #c0e0a8; }
         .cal-day.has-meal::after { content: "●"; font-size: 6px; color: #2c5e2a; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); }
+        /* 日历格子：圆点右侧的「食材」条数（只数食材，菜谱不算） */
+        .cal-food-num { font-size: 9px; line-height: 1; font-weight: 600; color: #8b9687; display: inline-block; }
+        /* 双色（半绿半黄）模式：圆点分两行显示，格子上下留出位置，日期不会被压住 */
+        .cal-day.cal-2row { padding-top: 0.3rem; padding-bottom: 22px; }
+        .cal-day.cal-2row .cal-dot-row { height: 9px; }
+        .cal-food-num.num-mom { color: #5d8a5d; }
+        /* 餐次上的小图标（复制 / 编辑器）、餐次感想、撤销提示 */
+        .meal-icon-group { display: inline-flex; align-items: center; gap: 2px; }
+        .meal-icon-btn { background: none; border: none; cursor: pointer; padding: 3px 5px; display: flex; align-items: center; color: #999; }
+        .meal-icon-btn svg { width: 14px; height: 14px; display: block; }
+        .meal-icon-btn.baby-icon { color: #ff9800; }
+        .meal-icon-btn:active { opacity: .55; }
+        .meal-note-slot { padding: 0 0 8px 0; }
+        .meal-note-slot.baby-slot { padding-bottom: 8px; }
+        .meal-note-chip { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; box-sizing: border-box;
+            font-size: 0.62rem; line-height: 1.5; color: #8b9687; background: #f5f6f4;
+            border-radius: 10px; padding: 3px 9px; cursor: pointer; word-break: break-word; }
+        .meal-note-chip.baby-note { color: #c58a12; background: #fff7e8; }
+        .meal-icon-btn.has-note { opacity: 1; }
+        .meal-note-line { margin: 2px 0 0 0; padding: 0; font-size: 0.62rem; line-height: 1.55; color: #8b9687; word-break: break-word; }
+        .meal-note-line.is-baby { color: #c58a12; }
+        .undo-toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 10px);
+            background: rgba(56, 56, 56, .94); color: #fff; font-size: 0.72rem; line-height: 1.4;
+            padding: 9px 15px; border-radius: 20px; display: flex; align-items: center; gap: 12px;
+            opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; z-index: 9999;
+            max-width: 86vw; }
+        .undo-toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+        .undo-toast .undo-btn { background: none; border: none; color: #ffd580; font-size: 0.72rem; cursor: pointer; padding: 0; white-space: nowrap; }
+        #mealNoteModal { z-index: 20000; }
+        #copyMealModal { z-index: 20000; }
+        #copyMealModal .modal-container { max-width: 330px; }
+        .copy-row { margin-bottom: 12px; }
+        .copy-row-label { font-size: 0.66rem; color: #9a9a9a; margin-bottom: 6px; }
+        .copy-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+        .copy-pill { flex: 1 1 0; min-width: 64px; text-align: center; font-size: 0.72rem; line-height: 1;
+            padding: 8px 6px; border-radius: 14px; background: #f4f5f3; color: #7c857a; border: none; cursor: pointer; }
+        .copy-pill.active { background: #2c5e2a; color: #fff; }
+        .copy-pill.baby-pill.active { background: #e8971b; color: #fff; }
+        .copy-src { font-size: 0.66rem; color: #9a9a9a; line-height: 1.6; background: #f7f8f6;
+            border-radius: 10px; padding: 7px 10px; margin-bottom: 12px; }
+        #copyMealDate { width: 100%; box-sizing: border-box; font-size: 0.75rem; padding: 8px 10px;
+            border: 1px solid #e6e8e4; border-radius: 10px; color: #555; background: #fff; }
+        #mealNoteModal .modal-container { max-width: 330px; }
+        .cal-food-num.num-baby { color: #d18f00; }
         .cal-day.selected { background: #e0e0e0; border-color: #bbb; }
-        .selected-meal-panel { background: #fafafa; margin: 0.5rem; padding: 0.6rem; border-radius: 8px; font-size: 0.7rem; border: 1px solid #eee; }
-        .menu-header-row { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; border-bottom: 1px solid #eee; }
+        /* 妈妈 / 汤汤 一起显示时：各自一块极淡同色底（绿=妈妈、黄=汤汤，与左上角爱心一致），不写字、不画框 */
+        .pv-group { border-radius: 12px; padding: 10px 14px 12px; margin-bottom: 10px; }
+        .pv-group.pv-group-mom { background: #f4f8f1; }
+        .pv-group.pv-group-baby { background: #fffaf0; }
+        .pv-group > div:last-child { margin-bottom: 0 !important; }
+        .selected-meal-panel { background: transparent; margin: 0.5rem; padding: 0; border-radius: 8px; font-size: 0.7rem; border: none; }
+        .menu-header-row { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; border-bottom: 1px solid #eee; background: #fff; -webkit-backface-visibility: hidden; backface-visibility: hidden; -webkit-transform: translateZ(0); transform: translateZ(0); }
         .menu-title { font-size: 0.95rem; font-weight: 600; color: #444; }
         /* 选择模式顶部中间的「食材 / 菜谱」切换 */
-        .select-source-switch, .pill-switch { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 0; background: #eef2ec; border-radius: 20px; padding: 2px; }
+        .select-source-switch, .pill-switch { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; align-self: center; display: flex; align-items: center; gap: 0; background: #eef2ec; border-radius: 20px; padding: 2px; }
         .select-source-switch button, .pill-switch button { border: none; background: transparent; font-size: 12px; line-height: 1; padding: 6px 9px; border-radius: 16px; color: #6b7a66; cursor: pointer; font-family: inherit; }
         .select-source-switch button.active, .pill-switch button.active { background: #4a7c3f; color: #fff; font-weight: 600; }
         /* 选择模式第二行：日期（左） / 妈妈·汤汤（居中） / 早餐·午餐·晚餐（右） */
-        .select-target-bar { display: none; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #f0f0f0; background: #fcfcfa; }
+        .select-target-bar { display: none; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #f0f0f0; background: #fcfcfa; -webkit-backface-visibility: hidden; backface-visibility: hidden; -webkit-transform: translateZ(0); transform: translateZ(0); }
         .select-target-bar.is-visible { display: grid; }
         .select-target-bar .pill-switch { position: static; left: auto; top: auto; transform: none; flex: 0 0 auto; }
         .select-target-bar .stg-person { justify-self: center; }   /* 妈妈 / 汤汤 居中 */
@@ -761,16 +814,19 @@ window.imgCacheSrc = function (src) {
 }
 
 .date-cell {
-    width: 75px;
+    width: 38px;
     font-size: 0.75rem;
     color: #555;
     cursor: pointer;
     white-space: nowrap;
     font-weight: 500;
-    text-align: right;
+    text-align: center;
     vertical-align: top;
 }
 .date-cell.is-today-highlight { color: #2c5e2a; font-weight: 700; }
+/* 今天：日期字号 +1 档并加粗 */
+.date-cell.is-today-highlight .date-md { font-size: 0.84rem; font-weight: 700; }
+.date-cell.is-today-highlight .date-wd { color: #8ea88e; font-weight: 500; }
 
 /* 菜谱详情弹窗中的分类标签样式 */
 .tag-staple {
@@ -950,7 +1006,19 @@ window.imgCacheSrc = function (src) {
     color: #8b9687;
     text-shadow: 0 0 2px rgba(255, 255, 255, 0.9), 0 0 3px rgba(255, 255, 255, 0.75);
     pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
+/* 卡片左上角的纯数字次数（不带爱心）：颜色跟着爱心模式变 */
+.use-num { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.2px; }
+.use-num.num-mom { color: #5d8a5d; }    /* 绿色爱心：妈妈次数 */
+.use-num.num-baby { color: #d18f00; }   /* 黄色爱心：汤汤次数 */
+/* 次数：绿爱心=妈妈、黄爱心=汤汤（只用于详情弹窗底部） */
+.use-cnt { display: inline-flex; align-items: center; gap: 1px; line-height: 1; }
+.use-cnt b { font-weight: 600; font-size: 0.6rem; }
+.use-cnt.use-mom b { color: #5d8a5d; }
+.use-cnt.use-baby b { color: #d18f00; }
 /* 有图的卡片：数字压在图片上，用浅底光晕保证任何底色都看得清 */
 .menu-simple-item:not(.no-photo-item) .menu-card-use {
     color: #7d8a79;
@@ -1564,29 +1632,43 @@ window.imgCacheSrc = function (src) {
     font-size: 0.6rem; line-height: 1; padding: 0 2px; flex: 0 0 auto;
 }
 
-/* 菜谱「材料齐全」勾：只留绿色线条，无外圈 */
+/* 「已有」勾：绿色线条勾，无背景、无外框、无阴影 */
 .menu-simple-item .owned-check {
     position: absolute;
-    top: 6px;
+    top: 5px;
     right: 7px;
     width: 11px;
     height: 11px;
     background: none;
     border: none;
-    box-shadow: none;
+    box-sizing: border-box;
     color: #4a7c3f;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     z-index: 2;
     pointer-events: none;
+    box-shadow: none;
 }
 .menu-simple-item .owned-check svg {
     width: 11px;
     height: 11px;
     display: block;
     color: #4a7c3f;
-    filter: drop-shadow(0 0 1.5px rgba(255,255,255,.85));
+    stroke: currentColor;
+    stroke-width: 2.6;
+    filter: none;
+}
+/* 食材卡片的「已有」勾：同款绿圆白勾，但可以点（点击移出已有） */
+.menu-simple-item .owned-check.owned-check-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform .12s ease, opacity .12s ease;
+}
+.menu-simple-item .owned-check.owned-check-btn:active {
+    transform: scale(0.88);
+    background: none;
+    opacity: .7;
 }
 .menu-simple-item .owned-badge {
     position: absolute;
@@ -1881,7 +1963,7 @@ window.sortTriSvg = sortTriSvg;
     <span class="filter-cat" data-cat="水果">水果</span>
     <span class="filter-cat" data-cat="配菜" style="display:none;">配菜</span>
     <span class="filter-cat" data-cat="调料" style="display:none;">调料</span>
-    <span class="filter-cat ingredients-view-btn" data-cat="__ingredients" style="margin-left:auto;" title="把菜谱展开成食材显示">食材</span>
+    <span class="filter-cat ingredients-view-btn" data-cat="__ingredients" title="点一下高亮：菜谱展开成食材显示；再点一下取消，按菜谱显示">食材</span>
 </div>
             <div id="weeklyListContainer"></div>
             
@@ -1901,17 +1983,6 @@ window.sortTriSvg = sortTriSvg;
     </div>
 <div id="calendarView" class="view-panel">
     <div class="card">
-        <!-- 分类筛选栏 - 放在最上面 -->
-<div class="calendar-category-filter" style="display: flex; gap: 0.45rem; justify-content: safe center; padding: 0.6rem 1rem; background: white; border-bottom: 1px solid #eee; overflow-x: auto; -webkit-overflow-scrolling: touch;">
-    <span class="calendar-filter-cat" data-cal-cat="all">全</span>
-    <span class="calendar-filter-cat" data-cal-cat="主食">主食</span>
-    <span class="calendar-filter-cat" data-cal-cat="蔬菜">蔬菜</span>
-    <span class="calendar-filter-cat" data-cal-cat="蛋白质">蛋白质</span>
-    <span class="calendar-filter-cat" data-cal-cat="油脂">油脂</span>
-    <span class="calendar-filter-cat" data-cal-cat="水果">水果</span>
-    <span class="calendar-filter-cat" data-cal-cat="配菜" style="display:none;">配菜</span>
-    <span class="calendar-filter-cat" data-cal-cat="调料" style="display:none;">调料</span>
-</div>
         <!-- 日历头部 -->
         <div class="calendar-header" style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0.8rem;">
             <button id="prevMonthBtn" style="justify-self: start; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; padding: 0; cursor: pointer; color: #666;"><svg width="16" height="16" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="currentColor" style="transform: scaleX(-1);"><path d="M12,25a1,1,0,0,1-.71-.29,1,1,0,0,1,0-1.42L18.59,16l-7.3-7.29a1,1,0,1,1,1.42-1.42l8,8a1,1,0,0,1,0,1.42l-8,8A1,1,0,0,1,12,25Z"/></svg></button>
@@ -1923,6 +1994,19 @@ window.sortTriSvg = sortTriSvg;
         </div>
         <div class="weekdays"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div>
         <div class="calendar-days" id="calendarDaysContainer"></div>
+        <!-- 分类筛选栏 - 放在日历下方 -->
+        <div class="calendar-category-filter" style="display: flex; gap: 0.45rem; justify-content: safe center; padding: 0.6rem 1rem; background: white; border-bottom: 1px solid #eee; overflow-x: auto; -webkit-overflow-scrolling: touch;">
+            <span class="calendar-filter-cat" data-cal-cat="all">全</span>
+            <span class="calendar-filter-cat" data-cal-cat="主食">主食</span>
+            <span class="calendar-filter-cat" data-cal-cat="蔬菜">蔬菜</span>
+            <span class="calendar-filter-cat" data-cal-cat="蛋白质">蛋白质</span>
+            <span class="calendar-filter-cat" data-cal-cat="油脂">油脂</span>
+            <span class="calendar-filter-cat" data-cal-cat="水果">水果</span>
+            <span class="calendar-filter-cat" data-cal-cat="配菜" style="display:none;">配菜</span>
+            <span class="calendar-filter-cat" data-cal-cat="调料" style="display:none;">调料</span>
+            <!-- 与「计划」页同款的「食材」按钮：点了把下方餐次里的菜谱展开成具体食材 -->
+            <span class="calendar-filter-cat ingredients-view-btn active" data-cal-cat="__ingredients" title="食材高亮：菜谱展开成食材显示；再点一下取消高亮，按菜谱显示">食材</span>
+        </div>
         <div id="selectedDayMealPanel" class="selected-meal-panel"></div>
     </div>
 </div>
@@ -2676,6 +2760,367 @@ function getRegisteredTime(item) {
 let isSyncing = false;
 
 let currentCalendarFilter = 'all';
+window.calendarIngredientsMode = true;   // 日历「食材」按钮默认高亮：菜谱展开成食材显示、并按食材统计
+window.listIngredientsMode = false;      // 计划页不默认高亮（点「食材」才展开成食材显示）
+
+// ======================= 餐次复制 / 餐次感想 =======================
+const MEAL_CN_OF = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' };
+const MEAL_KEY_OF_CN = { '早餐': 'breakfast', '午餐': 'lunch', '晚餐': 'dinner' };
+const PERSON_CN_OF = { mom: '妈妈', baby: '汤汤' };
+// 用户给的「复制」图标（双页叠放），描边 + 填充都用 currentColor，尺寸交给 CSS
+const COPY_ICON_SVG = '<svg viewBox="0 0 34.555 34.555" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M24.065,34.555H5.489c-1.379,0-2.5-1.122-2.5-2.5V7.864c0-1.378,1.121-2.5,2.5-2.5h2.364c0.276,0,0.5,0.224,0.5,0.5s-0.224,0.5-0.5,0.5H5.489c-0.827,0-1.5,0.673-1.5,1.5v24.19c0,0.827,0.673,1.5,1.5,1.5h18.576c0.827,0,1.5-0.673,1.5-1.5v-2.365c0-0.276,0.224-0.5,0.5-0.5s0.5,0.224,0.5,0.5v2.365C26.565,33.433,25.444,34.555,24.065,34.555z"/><path d="M29.065,29.19H10.489c-1.379,0-2.5-1.122-2.5-2.5V2.5c0-1.378,1.121-2.5,2.5-2.5h13.604c0.276,0,0.5,0.224,0.5,0.5S24.37,1,24.094,1H10.489c-0.827,0-1.5,0.673-1.5,1.5v24.19c0,0.827,0.673,1.5,1.5,1.5h18.576c0.827,0,1.5-0.673,1.5-1.5V7.661c0-0.276,0.224-0.5,0.5-0.5s0.5,0.224,0.5,0.5V26.69C31.565,28.069,30.444,29.19,29.065,29.19z"/><path d="M31.065,8.161h-6.972c-0.276,0-0.5-0.224-0.5-0.5V0.688c0-0.276,0.224-0.5,0.5-0.5s0.5,0.224,0.5,0.5v6.473h6.472c0.276,0,0.5,0.224,0.5,0.5S31.342,8.161,31.065,8.161z"/><path d="M31.065,8.161c-0.13,0-0.26-0.051-0.358-0.151l-6.972-7.161c-0.192-0.198-0.188-0.514,0.01-0.707c0.197-0.191,0.516-0.187,0.707,0.01l6.972,7.161c0.192,0.198,0.188,0.514-0.01,0.707C31.317,8.114,31.191,8.161,31.065,8.161z"/></svg>';
+
+function noteStoreKey(meal) { return 'note_' + meal; }
+
+function getMealNote(dateStr, meal) {
+    const d = MEAL_DATA[dateStr];
+    return d ? String(d[noteStoreKey(meal)] || '') : '';
+}
+
+function setMealNote(dateStr, meal, txt) {
+    const v = String(txt || '').trim();
+    if (!MEAL_DATA[dateStr]) MEAL_DATA[dateStr] = {};
+    if (v) MEAL_DATA[dateStr][noteStoreKey(meal)] = v;
+    else delete MEAL_DATA[dateStr][noteStoreKey(meal)];
+    const d = MEAL_DATA[dateStr];
+    const onlyNote = d && Object.keys(d).every(k => k.indexOf('note_') === 0);
+    if (onlyNote) delete MEAL_DATA[dateStr];
+    if (typeof saveDataToLocal === 'function') { try { saveDataToLocal(); } catch (e) { } }
+}
+
+// 改了某天的餐次 / 感想之后，把所有相关视图刷新一遍
+function refreshMealViews(dateStr) {
+    const d = dateStr || currentRecordDate || window.__lastSelectedDate;
+    try { if (typeof recalculateAllUsageCounts === 'function') recalculateAllUsageCounts(); } catch (e) { }
+    try { if (typeof renderWeeklyList === 'function') renderWeeklyList(); } catch (e) { }
+    try { if (typeof renderCalendar === 'function') renderCalendar(); } catch (e) { }
+    try {
+        const modal = document.getElementById('recordModal');
+        if (modal && modal.style.display !== 'none' && typeof loadRecordData === 'function' && currentRecordDate) loadRecordData(currentRecordDate);
+    } catch (e) { }
+    try { if (typeof updateSelectedPanel === 'function') updateSelectedPanel(window.__lastSelectedDate || d); } catch (e) { }
+    try { if (typeof decorateCalFoodCount === 'function') decorateCalFoodCount(); } catch (e) { }
+    try { if (typeof updateCalendarCategoryCounts === 'function') updateCalendarCategoryCounts(); } catch (e) { }
+}
+
+// 底部提示条（可带「撤销」）
+function showUndoToast(msg, onUndo) {
+    let el = document.getElementById('undoToast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'undoToast';
+        el.className = 'undo-toast';
+        document.body.appendChild(el);
+    }
+    el.innerHTML = '<span class="undo-msg"></span>' + (onUndo ? '<button type="button" class="undo-btn">撤销</button>' : '');
+    el.querySelector('.undo-msg').textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window.__undoTimer);
+    if (onUndo) {
+        el.querySelector('.undo-btn').onclick = () => {
+            el.classList.remove('show');
+            clearTimeout(window.__undoTimer);
+            try { onUndo(); } catch (e) { console.warn(e); }
+        };
+    }
+    window.__undoTimer = setTimeout(() => el.classList.remove('show'), onUndo ? 4500 : 2000);
+}
+
+// 复制到「指定的某一天 / 某个人 / 某一餐」；只补不覆盖，重复的自动跳过
+function copyMealToTarget(srcDate, srcMeal, dstDate, dstMeal) {
+    const src = (((MEAL_DATA[srcDate] || {})[srcMeal]) || []).filter(n => n && String(n).trim());
+    if (!src.length) { showUndoToast('这一餐还没有内容'); return; }
+    const dst = (((MEAL_DATA[dstDate] || {})[dstMeal]) || []).slice();
+    const norm = (typeof normFoodName === 'function') ? normFoodName : (s => String(s || '').trim());
+    const have = new Set(dst.map(norm));
+    const added = src.filter(n => !have.has(norm(n)));
+    if (!added.length) { showUndoToast('那边已经一样了'); return; }
+    const before = dst.slice();
+    if (!MEAL_DATA[dstDate]) MEAL_DATA[dstDate] = {};
+    MEAL_DATA[dstDate][dstMeal] = dst.concat(added);
+    if (typeof saveDataToLocal === 'function') { try { saveDataToLocal(); } catch (e) { } }
+    refreshMealViews(dstDate);
+    if (srcDate !== dstDate) refreshMealViews(srcDate);
+    const p = dstMeal.split('_')[0], base = dstMeal.split('_')[1];
+    const mmdd = (function (d) { const a = String(d).split('-'); return parseInt(a[1], 10) + '/' + parseInt(a[2], 10); })(dstDate);
+    showUndoToast('已复制 ' + added.length + ' 项到 ' + mmdd + ' ' + PERSON_CN_OF[p] + ' ' + MEAL_CN_OF[base], () => {
+        MEAL_DATA[dstDate][dstMeal] = before;
+        if (typeof saveDataToLocal === 'function') { try { saveDataToLocal(); } catch (e) { } }
+        refreshMealViews(dstDate);
+    });
+}
+
+// 复制目标选择弹窗：选日期 / 人 / 餐次
+function ensureCopyMealModal() {
+    let ov = document.getElementById('copyMealModal');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'copyMealModal';
+    ov.className = 'modal-overlay';
+    ov.style.display = 'none';
+    ov.style.zIndex = '20000';
+    ov.innerHTML = '<div class="modal-container" style="max-width:330px;">'
+        + '<div class="modal-header"><span>复制到</span>'
+        + '<button type="button" class="copy-close" style="background:none;border:none;font-size:1.2rem;cursor:pointer;">×</button></div>'
+        + '<div class="modal-body" style="padding:.8rem;">'
+        + '<div class="copy-src" id="copyMealSrc"></div>'
+        + '<div class="copy-row"><div class="copy-row-label">日期</div>'
+        + '<input type="date" id="copyMealDate"></div>'
+        + '<div class="copy-row"><div class="copy-row-label">给谁</div>'
+        + '<div class="copy-pills" id="copyMealPersonPills">'
+        + '<button type="button" class="copy-pill" data-person="mom">妈妈</button>'
+        + '<button type="button" class="copy-pill baby-pill" data-person="baby">汤汤</button>'
+        + '</div></div>'
+        + '<div class="copy-row"><div class="copy-row-label">哪一餐</div>'
+        + '<div class="copy-pills" id="copyMealBasePills">'
+        + '<button type="button" class="copy-pill" data-base="breakfast">早餐</button>'
+        + '<button type="button" class="copy-pill" data-base="lunch">午餐</button>'
+        + '<button type="button" class="copy-pill" data-base="dinner">晚餐</button>'
+        + '</div></div>'
+        + '<div style="display:flex;gap:8px;margin-top:14px;">'
+        + '<button type="button" id="copyMealCancel" style="flex:1;background:#f3f3f3;color:#888;border:none;padding:9px;border-radius:20px;font-size:.78rem;cursor:pointer;">取消</button>'
+        + '<button type="button" id="copyMealOk" style="flex:2;background:#2c5e2a;color:#fff;border:none;padding:9px;border-radius:20px;font-size:.78rem;cursor:pointer;">复制</button>'
+        + '</div></div></div>';
+    document.body.appendChild(ov);
+
+    const setActive = (sel, attr, val) => {
+        ov.querySelectorAll(sel + ' .copy-pill').forEach(b => {
+            b.classList.toggle('active', b.getAttribute(attr) === val);
+        });
+    };
+    ov.querySelectorAll('#copyMealPersonPills .copy-pill').forEach(b => {
+        b.addEventListener('click', () => { ov.dataset.person = b.getAttribute('data-person'); setActive('#copyMealPersonPills', 'data-person', ov.dataset.person); });
+    });
+    ov.querySelectorAll('#copyMealBasePills .copy-pill').forEach(b => {
+        b.addEventListener('click', () => { ov.dataset.base = b.getAttribute('data-base'); setActive('#copyMealBasePills', 'data-base', ov.dataset.base); });
+    });
+    ov.querySelector('.copy-close').onclick = () => { ov.style.display = 'none'; };
+    ov.querySelector('#copyMealCancel').onclick = () => { ov.style.display = 'none'; };
+    ov.addEventListener('click', (e) => { if (e.target === ov) ov.style.display = 'none'; });
+    ov.querySelector('#copyMealOk').onclick = () => {
+        const dstDate = ov.querySelector('#copyMealDate').value || ov.dataset.srcDate;
+        const dstMeal = ov.dataset.person + '_' + ov.dataset.base;
+        ov.style.display = 'none';
+        copyMealToTarget(ov.dataset.srcDate, ov.dataset.srcMeal, dstDate, dstMeal);
+    };
+    return ov;
+}
+
+function openCopyMealPicker(srcDate, srcMeal) {
+    const ov = ensureCopyMealModal();
+    const srcPerson = String(srcMeal).split('_')[0], srcBase = String(srcMeal).split('_')[1];
+    const items = (((MEAL_DATA[srcDate] || {})[srcMeal]) || []).filter(n => n && String(n).trim());
+    ov.dataset.srcDate = srcDate;
+    ov.dataset.srcMeal = srcMeal;
+    // 默认：同一天、给对方、同名餐次
+    ov.dataset.person = (srcPerson === 'mom') ? 'baby' : 'mom';
+    ov.dataset.base = srcBase;
+    ov.querySelector('#copyMealDate').value = srcDate;
+    ov.querySelectorAll('#copyMealPersonPills .copy-pill').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-person') === ov.dataset.person);
+    });
+    ov.querySelectorAll('#copyMealBasePills .copy-pill').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-base') === ov.dataset.base);
+    });
+    const mmdd = (function (d) { const a = String(d).split('-'); return parseInt(a[1], 10) + '/' + parseInt(a[2], 10); })(srcDate);
+    ov.querySelector('#copyMealSrc').textContent = '来源：' + PERSON_CN_OF[srcPerson] + ' · ' + mmdd + ' ' + MEAL_CN_OF[srcBase]
+        + (items.length ? ' · ' + items.join('、') : ' · 还没有内容');
+    ov.style.display = 'flex';
+}
+
+// 把这一餐复制给对方（妈妈 <-> 汤汤 同名餐次）；只补不覆盖，重复的自动跳过
+function copyMealToOther(dateStr, meal) {
+    const m = /^(mom|baby)_(breakfast|lunch|dinner)$/.exec(String(meal || ''));
+    if (!m || !dateStr) return;
+    const person = m[1], base = m[2];
+    const other = (person === 'mom') ? 'baby' : 'mom';
+    const toMeal = other + '_' + base;
+    const src = (((MEAL_DATA[dateStr] || {})[meal]) || []).filter(n => n && String(n).trim());
+    if (!src.length) { showUndoToast('这一餐还没有内容'); return; }
+    const dst = (((MEAL_DATA[dateStr] || {})[toMeal]) || []).slice();
+    const norm = (typeof normFoodName === 'function') ? normFoodName : (s => String(s || '').trim());
+    const have = new Set(dst.map(norm));
+    const added = src.filter(n => !have.has(norm(n)));
+    if (!added.length) { showUndoToast(PERSON_CN_OF[other] + '这一餐已经一样了'); return; }
+    const before = dst.slice();
+    if (!MEAL_DATA[dateStr]) MEAL_DATA[dateStr] = {};
+    MEAL_DATA[dateStr][toMeal] = dst.concat(added);
+    if (typeof saveDataToLocal === 'function') { try { saveDataToLocal(); } catch (e) { } }
+    refreshMealViews(dateStr);
+    showUndoToast('已复制 ' + added.length + ' 项到' + PERSON_CN_OF[other] + '的' + MEAL_CN_OF[base], () => {
+        MEAL_DATA[dateStr][toMeal] = before;
+        if (typeof saveDataToLocal === 'function') { try { saveDataToLocal(); } catch (e) { } }
+        refreshMealViews(dateStr);
+    });
+}
+
+// 餐次感想：编辑弹窗（首次点开时创建）
+function ensureMealNoteModal() {
+    let ov = document.getElementById('mealNoteModal');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'mealNoteModal';
+    ov.className = 'modal-overlay';
+    ov.style.display = 'none';
+    ov.style.zIndex = '20000';   // 必须高于「每日记录」弹窗(10000)，否则被盖住看不见
+    ov.innerHTML = '<div class="modal-container" style="max-width:330px;">'
+        + '<div class="modal-header"><span id="mealNoteTitle">餐次感想</span>'
+        + '<button type="button" class="meal-note-close" style="background:none;border:none;font-size:1.2rem;cursor:pointer;">×</button></div>'
+        + '<div class="modal-body" style="padding:.8rem;">'
+        + '<textarea id="mealNoteInput" rows="4" placeholder="今天吃得怎么样？要不要再做一次…" '
+        + 'style="width:100%;box-sizing:border-box;border:1px solid #e5e5e5;border-radius:12px;padding:10px;'
+        + 'font-size:.8rem;line-height:1.65;resize:vertical;outline:none;font-family:inherit;"></textarea>'
+        + '<div style="display:flex;gap:8px;margin-top:12px;">'
+        + '<button type="button" id="mealNoteClear" style="flex:1;background:#f3f3f3;color:#888;border:none;padding:9px;border-radius:20px;font-size:.78rem;cursor:pointer;">清空</button>'
+        + '<button type="button" id="mealNoteSave" style="flex:2;background:#2c5e2a;color:#fff;border:none;padding:9px;border-radius:20px;font-size:.78rem;cursor:pointer;">保存</button>'
+        + '</div></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('.meal-note-close').onclick = () => { ov.style.display = 'none'; };
+    ov.addEventListener('click', (e) => { if (e.target === ov) ov.style.display = 'none'; });
+    ov.querySelector('#mealNoteSave').onclick = () => {
+        const d = ov.dataset.date, meal = ov.dataset.meal;
+        setMealNote(d, meal, ov.querySelector('#mealNoteInput').value);
+        ov.style.display = 'none';
+        refreshMealViews(d);
+    };
+    ov.querySelector('#mealNoteClear').onclick = () => {
+        const d = ov.dataset.date, meal = ov.dataset.meal;
+        setMealNote(d, meal, '');
+        ov.style.display = 'none';
+        refreshMealViews(d);
+    };
+    return ov;
+}
+
+function openMealNoteEditor(dateStr, meal) {
+    const ov = ensureMealNoteModal();
+    const p = String(meal).split('_')[0], base = String(meal).split('_')[1];
+    ov.dataset.date = dateStr;
+    ov.dataset.meal = meal;
+    ov.querySelector('#mealNoteTitle').textContent = PERSON_CN_OF[p] + ' · ' + MEAL_CN_OF[base] + ' 感想';
+    const inp = ov.querySelector('#mealNoteInput');
+    inp.value = getMealNote(dateStr, meal);
+    ov.style.display = 'flex';
+    setTimeout(() => { try { inp.focus(); } catch (e) { } }, 60);
+}
+
+// 复制按钮（尺寸 14px，颜色跟编辑笔一致）
+function buildCopyBtn(dateStr, meal) {
+    const p = String(meal).split('_')[0];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'meal-icon-btn' + (p === 'baby' ? ' baby-icon' : '');
+    b.setAttribute('data-copy-meal', meal);
+    b.setAttribute('data-date', dateStr || '');
+    b.title = '复制给' + PERSON_CN_OF[p === 'mom' ? 'baby' : 'mom'];
+    b.innerHTML = COPY_ICON_SVG;
+    return b;
+}
+
+// 感想行：只有已经写过感想才显示（点击可改），没写就不占位
+function buildNoteRow(dateStr, meal) {
+    const p = String(meal).split('_')[0];
+    const note = getMealNote(dateStr, meal);
+    const row = document.createElement('div');
+    row.className = 'meal-note-slot' + (p === 'baby' ? ' baby-slot' : '');
+    if (!note) return row;
+    const chip = document.createElement('span');
+    chip.className = 'meal-note-chip' + (p === 'baby' ? ' baby-note' : '');
+    chip.textContent = note;
+    chip.setAttribute('data-note-meal', meal);
+    chip.setAttribute('data-date', dateStr || '');
+    chip.title = '编辑感想';
+    row.appendChild(chip);
+    return row;
+}
+
+// 感想按钮：一个「+」，放在复制按钮左边，尺寸/颜色与复制、编辑笔一致
+function buildNoteBtn(dateStr, meal) {
+    const p = String(meal).split('_')[0];
+    const hasNote = !!getMealNote(dateStr, meal);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'meal-icon-btn' + (p === 'baby' ? ' baby-icon' : '') + (hasNote ? ' has-note' : '');
+    b.setAttribute('data-note-meal', meal);
+    b.setAttribute('data-date', dateStr || '');
+    b.title = hasNote ? '编辑感想' : '添加感想';
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>';
+    return b;
+}
+
+// 每日记录弹窗：给六个餐次卡片加「复制」按钮 + 感想行
+function syncRecordCardExtras() {
+    const body = document.getElementById('recordModalBody');
+    if (!body) return;
+    const dateStr = currentRecordDate || '';
+    body.querySelectorAll('.record-meal-card').forEach(card => {
+        const pencil = card.querySelector('.add-one-btn[data-meal]');
+        if (!pencil) return;
+        const meal = pencil.getAttribute('data-meal');
+        const oldCopy = card.querySelector('[data-copy-meal]');
+        if (oldCopy) oldCopy.remove();
+        const oldNoteBtn = pencil.parentElement.querySelector('[data-note-meal]');
+        if (oldNoteBtn) oldNoteBtn.remove();
+        pencil.parentElement.insertBefore(buildCopyBtn(dateStr, meal), pencil);
+        pencil.parentElement.insertBefore(buildNoteBtn(dateStr, meal), pencil.parentElement.querySelector('[data-copy-meal]'));
+        const oldRow = card.querySelector('.meal-note-slot');
+        if (oldRow) oldRow.remove();
+        card.appendChild(buildNoteRow(dateStr, meal));
+    });
+}
+
+// 日历「某日食谱」面板：界面保持原样，只把「感想」以小字形式显示在餐次下面（点击可编辑）
+function syncPanelExtras(panel, dateStr) {
+    if (!panel) return;
+    panel.querySelectorAll('.panel-meal-block').forEach(block => {
+        const meal = block.getAttribute('data-meal');
+        if (!meal) return;
+        const d = block.getAttribute('data-date') || dateStr || '';
+        const header = block.firstElementChild;
+        if (header) {
+            const oldGrp = header.querySelector('.meal-icon-group');
+            if (oldGrp) oldGrp.remove();
+        }
+        const oldRow = block.querySelector('.meal-note-slot, .meal-note-line');
+        if (oldRow) oldRow.remove();
+        const p = String(meal).split('_')[0];
+        const noteTxt = getMealNote(d, meal);
+        if (noteTxt) {
+            const line = document.createElement('div');
+            line.className = 'meal-note-line' + (p === 'baby' ? ' is-baby' : '');
+            line.setAttribute('data-note-meal', meal);
+            line.setAttribute('data-date', d);
+            line.title = '编辑感想';
+            line.style.cursor = 'pointer';
+            line.textContent = noteTxt;
+            block.appendChild(line);
+        }
+    });
+}
+
+// 点「复制」/「+ 感想」/ 已有感想：统一走事件代理
+document.addEventListener('click', function (e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const copyBtn = t.closest('[data-copy-meal]');
+    if (copyBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const meal = copyBtn.getAttribute('data-copy-meal');
+        const d = copyBtn.getAttribute('data-date') || currentRecordDate || window.__lastSelectedDate;
+        openCopyMealPicker(d, meal);
+        return;
+    }
+    const noteEl = t.closest('[data-note-meal]');
+    if (noteEl) {
+        e.preventDefault();
+        e.stopPropagation();
+        const meal = noteEl.getAttribute('data-note-meal');
+        const d = noteEl.getAttribute('data-date') || currentRecordDate || window.__lastSelectedDate;
+        openMealNoteEditor(d, meal);
+    }
+}, true);
+
 let currentCalendarYear = new Date().getFullYear();
 let currentCalendarMonth = new Date().getMonth(); // 默认显示当月（跟着今天走）
 let calendarMode = 'week';                        // 'month' | 'week'，默认进入本周（周视图）
@@ -2796,6 +3241,11 @@ function openCropModal(imageFile, opts) {
                             cropBoxHeight = imageData.naturalHeight;
                             cropBoxWidth = imageData.naturalHeight;
                         }
+                        
+                        // 默认框比整张图稍微收一点，四周留白，方便看清裁剪范围
+                        const DEFAULT_CROP_SCALE = 0.95;   // 默认框 = 整张图的 95%（0.85 更小，1 = 占满）
+                        cropBoxWidth = Math.round(cropBoxWidth * DEFAULT_CROP_SCALE);
+                        cropBoxHeight = Math.round(cropBoxHeight * DEFAULT_CROP_SCALE);
                         
                         // 居中显示裁剪框
                         const left = (imageData.naturalWidth - cropBoxWidth) / 2;
@@ -3092,7 +3542,7 @@ function showRecipeDetail(recipeName, target) {
         ${methodImagesHtml}
         ${notesHtml}
         ${linkHtml}
-        <div style="margin-top:16px; font-size:0.62rem; color:#aaa; text-align:center;">使用次数: ${recipe.timesUsed || 0} 次</div>
+        <div style="margin-top:16px; font-size:0.62rem; color:#aaa; text-align:center;">${usageCountHtml(recipe, 10) || '0'}</div>
     `;
     
     document.getElementById('recipeDetailModal').style.display = 'flex';
@@ -3755,13 +4205,17 @@ function renderWeeklyList() {
     // 记录里的名字可能来自「食材」也可能是「菜谱」，两边都找（归一化比较）
     const findFoodItemWL = (foodName) => findFoodItemGlobal(foodName);
 
+    // 「食材」高亮时：先把菜谱展开成具体食材，再按左侧分类过滤；取消高亮就按菜谱原样显示
     const filterByCategory = (foodNames) => {
-        if (currentListFilter === 'all') return foodNames;
-        // 「食材」视图：不按分类过滤，改在下方展开成食材（含去重、过滤配菜/调料）
-        if (currentListFilter === '__ingredients') return expandFoodsToIngredients(foodNames);
-        return foodNames.filter(food => {
-            const recipe = findFoodItemWL(food);
-            return recipe && recipe.category === currentListFilter;
+        let list = (foodNames || []).slice();
+        if (window.listIngredientsMode !== false) {
+            list = expandFoodsToIngredients(list);
+        }
+        if (currentListFilter === 'all') return list;
+        return list.filter(food => {
+            const item = findFoodItemWL(food);
+            const cat = item ? item.category : ((typeof guessFoodCategory === 'function') ? guessFoodCategory(food) : '');
+            return cat === currentListFilter;
         });
     };
 
@@ -3857,7 +4311,7 @@ const dayDots = (dotMom || dotBaby)
     : '';
 const foldThis = collapsedPlanDates.has(dateStr) || (planFoldOthers && !isToday);
 html += `<tr class="${foldThis ? 'row-collapsed' : ''}${dayDots ? ' row-has-dots' : ''}"><td class="date-cell${isToday ? ' is-today-highlight' : ''}" data-date="${dateStr}">
-            ${month}/${day} (${weekday})
+            <span class="date-md">${month}/${day}</span><span class="date-wd">${weekday}</span>
             ${todayMark}
          </td><td class="meals-cell">${dayDots}`;
     
@@ -3881,11 +4335,17 @@ if (record) {
     
 // 单个餐次块（无内容则返回空串）
 const pvBlock = (list, meal, p) => {
-    if (!list || list.length === 0) return '';
-    const sorted = sortByCategory(filterByCategory(list));
-    if (sorted.length === 0) return '';
+    const baseKey = (typeof MEAL_KEY_OF_CN !== 'undefined') ? MEAL_KEY_OF_CN[meal] : '';
+    const noteTxt = (baseKey && typeof getMealNote === 'function') ? getMealNote(dateStr, p + '_' + baseKey) : '';
+    const hasList = !!(list && list.length);
+    if (!hasList && !noteTxt) return '';
+    const sorted = hasList ? sortByCategory(filterByCategory(list)) : [];
+    if (sorted.length === 0 && !noteTxt) return '';
     const foods = sorted.map(f => `<span class="meal-food-tag ${getTagClass(f)}" data-food="${f}">${f}</span>`).join('');
-    return `<div class="meal-block"><div class="meal-name"${pvNameStyle(p)}>${meal}</div><div>${foods}</div></div>`;
+    const noteHtml = noteTxt
+        ? `<div class="meal-note-line${p === 'baby' ? ' is-baby' : ''}">${escapeHtml(noteTxt)}</div>`
+        : '';
+    return `<div class="meal-block"><div class="meal-name"${pvNameStyle(p)}>${meal}</div><div>${foods}</div>${noteHtml}</div>`;
 };
 
 let pvBlocksMom = '', pvBlocksBaby = '';
@@ -3899,10 +4359,17 @@ if (pvPerson === 'baby' || pvIsAll) {
                    (dayData ? pvBlock(dayData.baby_lunch, '午餐', 'baby') : '') +
                    (dayData ? pvBlock(dayData.baby_dinner, '晚餐', 'baby') : '');
 }
-html += pvBlocksMom;
-// 全部模式：妈妈与汤汤之间加一条细分隔线
-if (pvIsAll && pvBlocksMom && pvBlocksBaby) html += `<div class="pv-divider"></div>`;
-html += pvBlocksBaby;
+if (pvIsAll) {
+    // 全部：妈妈一块淡绿底、汤汤一块淡黄底
+    if (pvBlocksMom) html += `<div class="pv-group pv-group-mom">${pvBlocksMom}</div>`;
+    if (pvBlocksBaby) html += `<div class="pv-group pv-group-baby">${pvBlocksBaby}</div>`;
+} else if (pvPerson === 'baby') {
+    // 只看汤汤：整块淡黄底
+    if (pvBlocksBaby) html += `<div class="pv-group pv-group-baby">${pvBlocksBaby}</div>`;
+} else {
+    // 只看妈妈：整块淡绿底
+    if (pvBlocksMom) html += `<div class="pv-group pv-group-mom">${pvBlocksMom}</div>`;
+}
 
 
 
@@ -3966,16 +4433,21 @@ html += pvBlocksBaby;
     updateWeekCategoryCounts();
 }
 
-// 统计一组菜名里各分类去重后的数量，写到指定胶囊右侧
+// 统计各分类的数量，写到指定胶囊右侧
+// names 可以是一个 Set，也可以是「每个人一个 Set」的数组：
+// 传数组时按人分别去重、再把各人的数量相加（妈妈 7 + 汤汤 3 = 10，不会被合并成一份去重结果）
 function renderCategoryCounts(selector, names) {
     const counts = {};
     let total = 0;
-    names.forEach(n => {
-        const item = (typeof findFoodItemGlobal === 'function' ? findFoodItemGlobal(n) : null);
-        const cat = item ? item.category : (typeof guessFoodCategory === 'function' ? guessFoodCategory(n) : '');
-        if (!cat) return;
-        total++;
-        counts[cat] = (counts[cat] || 0) + 1;
+    const sets = (names instanceof Set) ? [names] : (Array.isArray(names) ? names : []);
+    sets.forEach(set => {
+        (set || new Set()).forEach(n => {
+            const item = (typeof findFoodItemGlobal === 'function' ? findFoodItemGlobal(n) : null);
+            const cat = item ? item.category : (typeof guessFoodCategory === 'function' ? guessFoodCategory(n) : '');
+            if (!cat) return;
+            total++;
+            counts[cat] = (counts[cat] || 0) + 1;
+        });
     });
     document.querySelectorAll(selector).forEach(chip => {
         const cat = chip.getAttribute('data-cat') || chip.getAttribute('data-cal-cat');
@@ -3998,49 +4470,65 @@ function updateWeekCategoryCounts() {
     try {
         const pv = (window.currentPersonView === 'baby') ? 'baby' : (window.currentPersonView === 'all' ? 'all' : 'mom');
         const start = currentWeekStart ? new Date(currentWeekStart) : getMonday(new Date());
-        const names = new Set();
+        const personsList = (pv === 'all') ? ['mom', 'baby'] : [pv];
+        // 每一天、每一个人各一个集合，最后把所有集合的数量相加
+        const buckets = [];
         for (let i = 0; i < 7; i++) {
             const d = new Date(start);
             d.setDate(start.getDate() + i);
             const dayData = MEAL_DATA[formatDateYMD(d)];
             if (!dayData) continue;
-            const persons = (pv === 'all') ? ['mom', 'baby'] : [pv];
-            persons.forEach(p => ['breakfast', 'lunch', 'dinner'].forEach(m => {
-                (dayData[p + '_' + m] || []).forEach(n => names.add(n));
-            }));
+            personsList.forEach(p => {
+                const bucket = new Set();
+                let hasAny = false;
+                ['breakfast', 'lunch', 'dinner'].forEach(m => {
+                    const raw = dayData[p + '_' + m];
+                    if (!Array.isArray(raw) || !raw.length) return;
+                    hasAny = true;
+                    let arr = raw.slice();
+                    if (window.listIngredientsMode !== false && typeof expandFoodsToIngredientsGlobal === 'function') {
+                        arr = expandFoodsToIngredientsGlobal(arr);
+                    }
+                    arr.forEach(n => bucket.add(n));
+                });
+                if (hasAny) buckets.push(bucket);
+            });
         }
-        renderCategoryCounts('.category-filter-bar .filter-cat', names);
+        renderCategoryCounts('.category-filter-bar .filter-cat', buckets);
     } catch (e) { /* 统计失败不影响主流程 */ }
 }
 
 // 日历页：周视图算这一周，月视图算本月（妈妈 + 汤汤都算）
 function updateCalendarCategoryCounts() {
     try {
-        const names = new Set();
+        // 只统计「当前选中那一天」（下面列表显示的就是那一天）
+        // 这样胶囊上的数字 == 选中格子里绿数字 + 黄数字 == 下面列表里能数出来的条数
+        const buckets = [];
         const addDay = (dateStr) => {
             const dd = MEAL_DATA[dateStr];
             if (!dd) return;
-            ['mom', 'baby'].forEach(p => {
+            const pvNow = (window.currentPersonView === 'baby') ? 'baby' : (window.currentPersonView === 'all' ? 'all' : 'mom');
+            ((pvNow === 'all') ? ['mom', 'baby'] : [pvNow]).forEach(p => {   // 跟着左下爱心：只统计当前显示的人
+                const bucket = new Set();
+                let hasAny = false;
                 ['breakfast', 'lunch', 'dinner'].forEach(m => {
-                    (dd[p + '_' + m] || []).forEach(n => names.add(n));
+                    const raw = dd[p + '_' + m];
+                    if (!Array.isArray(raw) || !raw.length) return;
+                    hasAny = true;
+                    let arr = raw.slice();
+                    if (window.calendarIngredientsMode !== false && typeof expandFoodsToIngredientsGlobal === 'function') {
+                        arr = expandFoodsToIngredientsGlobal(arr);   // 食材模式：菜谱先展开成食材再统计
+                    }
+                    arr.forEach(n => bucket.add(n));
                 });
+                if (hasAny) buckets.push(bucket);
             });
         };
-        if (calendarMode === 'month') {
-            const y = currentCalendarYear, mo = currentCalendarMonth;
-            const days = new Date(y, mo + 1, 0).getDate();
-            for (let d = 1; d <= days; d++) {
-                addDay(`${y}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
-            }
-        } else {
-            const start = currentCalWeekStart ? new Date(currentCalWeekStart) : getMonday(new Date());
-            for (let i = 0; i < 7; i++) {
-                const d = new Date(start);
-                d.setDate(start.getDate() + i);
-                addDay(formatDateYMD(d));
-            }
-        }
-        renderCategoryCounts('.calendar-category-filter .calendar-filter-cat', names);
+        const panelDate = window.__lastSelectedDate
+            || (document.querySelector('.cal-day.selected') && document.querySelector('.cal-day.selected').dataset.date)
+            || formatDateYMD(new Date());
+        addDay(panelDate);
+        renderCategoryCounts('.calendar-category-filter .calendar-filter-cat', buckets);
     } catch (e) { /* 统计失败不影响主流程 */ }
 }
 
@@ -4157,12 +4645,98 @@ function renderCalendar() {
         document.querySelectorAll('.cal-day').forEach(c => c.classList.remove('selected'));
         div.classList.add('selected');
         updateSelectedPanel(dateStr);
+        decorateCalFoodCount();
+        updateCalendarCategoryCounts();
     });
     container.appendChild(div);
 }
 
+    decorateCalFoodCount();
     updateCalendarCategoryCounts();
 }
+// 某一天里 妈妈 / 汤汤 各自记了几样「食材」（各自去重；菜谱不算 —— 只在食材列表里出现过的名字才算）
+// 并跟随日历上当前选的分类胶囊：选「主食」就只数主食的食材，选「蔬菜」就只数蔬菜的
+function calFoodCounts(dateStr) {
+    const out = { mom: 0, baby: 0 };
+    const rec = MEAL_DATA[dateStr];
+    if (!rec) return out;
+    const norm = (typeof normFoodName === 'function') ? normFoodName : (s => String(s || '').trim());
+    const filter = (typeof currentCalendarFilter === 'string') ? currentCalendarFilter : 'all';
+    const catOf = (name) => {
+        const it = (typeof findFoodItemGlobal === 'function') ? findFoodItemGlobal(name) : null;
+        return it ? it.category : ((typeof guessFoodCategory === 'function') ? guessFoodCategory(name) : '');
+    };
+    // 按当前胶囊筛选出要数的名字
+    const pick = (arr) => {
+        let list = (arr || []).filter(n => typeof n === 'string' && n.trim());
+        if (window.calendarIngredientsMode !== false) {
+            // 「食材」高亮：把菜谱展开成具体食材再数
+            list = (typeof expandFoodsToIngredientsGlobal === 'function') ? expandFoodsToIngredientsGlobal(list) : [];
+        }
+        if (filter === 'all') return list;                     // 全：全部条目
+        return list.filter(n => catOf(n) === filter);           // 分类：只数这一类的（按分类标签判定，不要求在食材库里）
+    };
+    const seen = { mom: new Set(), baby: new Set() };
+    Object.keys(rec).forEach(k => {
+        const arr = rec[k];
+        if (!Array.isArray(arr)) return;
+        const who = (String(k).toLowerCase().indexOf('baby') === 0) ? 'baby' : 'mom';
+        pick(arr).forEach(n => {
+            const v = norm(n);
+            if (v) seen[who].add(v);
+        });
+    });
+    out.mom = seen.mom.size;
+    out.baby = seen.baby.size;
+    return out;
+}
+
+// 每个圆点后面紧跟「自己那个」食材条数：绿点 → 绿色次数，黄点 → 黄色次数，数字与圆点垂直居中对齐
+function decorateCalFoodCount() {
+    const pvNow = (window.currentPersonView === 'baby') ? 'baby' : (window.currentPersonView === 'all' ? 'all' : 'mom');
+    document.querySelectorAll('#calendarDaysContainer .cal-day[data-date]').forEach(div => {
+        // 双色模式下所有日期格的日期位置统一上移，圆点在底部排两行
+        if (pvNow === 'all') div.classList.add('cal-2row'); else div.classList.remove('cal-2row');
+        const dots = Array.from(div.children).find(c => c && c.tagName === 'DIV');
+        if (!dots) return;                       // 没有圆点说明这天没记录
+        const cnt = calFoodCounts(div.dataset.date);
+        if (dots.dataset.calDecorated === '1') {  // 已经排过版：只刷新数字（切换分类胶囊时走这里）
+            dots.querySelectorAll('.cal-dot-row').forEach(row => {
+                const num = row.querySelector('.cal-food-num');
+                if (!num) return;
+                num.textContent = num.classList.contains('num-baby') ? cnt.baby : cnt.mom;
+            });
+            return;
+        }
+        const dotList = Array.from(dots.children);
+        const twoRows = dotList.length > 1;      // 半绿半黄（双色）模式：绿一行、黄一行，上下排列
+        dots.style.alignItems = twoRows ? 'flex-start' : 'center';   // 两行时两行左端严格对齐
+        dots.style.justifyContent = 'center';
+        dots.style.gap = twoRows ? '1px' : '3px';
+        if (twoRows) dots.style.flexDirection = 'column';
+        dotList.forEach((dot, i) => {
+            const bg = String(dot.style.backgroundColor || '').replace(/\s+/g, '').toLowerCase();
+            let isBaby;
+            if (bg.indexOf('255,152') >= 0 || bg.indexOf('#ff9800') >= 0) isBaby = true;      // 橙点是汤汤
+            else if (bg.indexOf('126,167') >= 0 || bg.indexOf('#7ea77e') >= 0) isBaby = false; // 绿点是妈妈
+            else isBaby = (dotList.length === 1 && window.currentPersonView === 'baby');
+            // 每一行 = 一个圆点 + 紧跟它的食材条数，圆点与数字垂直居中对齐
+            dot.style.width = '5px';      // 圆点比原来小一点
+            dot.style.height = '5px';
+            const row = document.createElement('div');
+            row.className = 'cal-dot-row';
+            row.style.cssText = 'display:flex;align-items:center;justify-content:flex-start;gap:3px;line-height:1;';
+            dots.insertBefore(row, dot);
+            row.appendChild(dot);
+            const num = document.createElement('span');
+            num.className = 'cal-food-num ' + (isBaby ? 'num-baby' : 'num-mom');
+            num.textContent = isBaby ? cnt.baby : cnt.mom;
+            row.appendChild(num);
+        });
+        dots.dataset.calDecorated = '1';
+    });
+}
+
 // 画「一天」的格子（月视图 / 周视图共用）
 function appendCalDayCell(container, dateObj, label) {
     const dateStr = formatDateYMD(dateObj);
@@ -4228,6 +4802,8 @@ function appendCalDayCell(container, dateObj, label) {
         document.querySelectorAll('.cal-day').forEach(c => c.classList.remove('selected'));
         div.classList.add('selected');
         updateSelectedPanel(dateStr);
+        decorateCalFoodCount();
+        updateCalendarCategoryCounts();
     });
 
     container.appendChild(div);
@@ -4268,6 +4844,7 @@ function renderCalendarWeek() {
         d.setDate(start.getDate() + i);
         appendCalDayCell(container, d, String(d.getDate()));
     }
+    decorateCalFoodCount();
     updateCalendarCategoryCounts();
 }
 
@@ -4450,6 +5027,9 @@ function loadRecordData(dateStr) {
     renderMealList('recordBabyBreakfastList', record.baby_breakfast || []);
     renderMealList('recordBabyLunchList', record.baby_lunch || []);
     renderMealList('recordBabyDinnerList', record.baby_dinner || []);
+
+    // 六个卡片上的「复制」按钮与感想行
+    try { if (typeof syncRecordCardExtras === 'function') syncRecordCardExtras(); } catch (e) { }
 }
 
 // 切换到前一天
@@ -4515,6 +5095,13 @@ function saveRecord() {
     if (babyLunch.length > 0) record.baby_lunch = babyLunch;
     if (babyDinner.length > 0) record.baby_dinner = babyDinner;
     
+    // 保留这一天的「餐次感想」（note_* 字段），别被六个列表重建时冲掉
+    const keepNotes = {};
+    Object.keys(MEAL_DATA[currentRecordDate] || {}).forEach(k => {
+        if (k.indexOf('note_') === 0) keepNotes[k] = MEAL_DATA[currentRecordDate][k];
+    });
+    Object.keys(keepNotes).forEach(k => { record[k] = keepNotes[k]; });
+
     if (Object.keys(record).length > 0) {
         MEAL_DATA[currentRecordDate] = record;
     } else {
@@ -4932,6 +5519,12 @@ function renderMenuManagement() {
             return false;
         });
     }
+
+    // 爱心模式过滤：绿=只看妈妈用过的、黄=只看汤汤用过的；双色心=全部
+    // 给餐单挑食材（选择模式）时不过滤，否则新食材会找不到
+    if (pendingMealType === null) {
+        filtered = filtered.filter(itemMeetsPersonFilter);
+    }
     
     if (currentSortMode === 'count') {
         if (currentSortDirection === 'desc') {
@@ -5015,7 +5608,7 @@ function renderMenuManagement() {
         else if (item.category === '水果') categoryClass = 'tag-fruit';
         
         html += '<div class="menu-simple-category ' + categoryClass + '" style="display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.6rem;">' + item.category + '</div>';
-        html += '<div class="menu-simple-detail" style="margin-top: 4px; white-space: nowrap;">前回: ' + escapeHtml(lastCookText) + ' ｜ 回数: ' + (item.timesUsed || 0) + '回</div>';
+        html += '<div class="menu-simple-detail" style="margin-top: 4px; white-space: nowrap;">前回: ' + escapeHtml(lastCookText) + ' ｜ 回数: ' + useCountNumber(item) + '</div>';
         html += '</div>';
         
         html += '</div>';
@@ -5132,8 +5725,40 @@ function updateMealListDisplay() {
 }
 
 
+// 把一餐里的名字展开成「真正要吃的食材」：菜谱取它的食材行，食材原样保留；去掉配菜/调料并去重
+function expandFoodsToIngredientsGlobal(foodNames) {
+    const out = [];
+    const seen = new Set();
+    (foodNames || []).forEach(food => {
+        const item = (typeof findFoodItemGlobal === 'function') ? findFoodItemGlobal(food) : null;
+        let candidates = [];
+        if (item && item.ingredients && String(item.ingredients).trim()) {
+            candidates = String(item.ingredients).split('\n')
+                .map(raw => cleanIngredientName(raw))
+                .filter(n => n && !/^(食材|材料|调料|配料|做法|作法|步骤)/.test(n));
+        } else {
+            candidates = [food];
+        }
+        candidates.forEach(name => {
+            const hit = (typeof findFoodItemGlobal === 'function') ? findFoodItemGlobal(name) : null;
+            const cat = hit ? hit.category : guessFoodCategory(name);
+            if (cat === '配菜' || cat === '调料') return;   // 只要食材
+            const key = normFoodName(name);
+            if (!key || seen.has(key)) return;
+            seen.add(key);
+            out.push(name);
+        });
+    });
+    return out;
+}
+
 function updateSelectedPanel(dateStr) {
     window.__lastSelectedDate = dateStr;
+    if (typeof updateCalendarCategoryCounts === 'function' && !window.__inCalCountRefresh) {
+        window.__inCalCountRefresh = true;
+        try { updateCalendarCategoryCounts(); } catch (e) { }
+        window.__inCalCountRefresh = false;
+    }
     const panel = document.getElementById('selectedDayMealPanel');
     const [y, m, d] = dateStr.split('-');
     const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -5164,11 +5789,17 @@ function updateSelectedPanel(dateStr) {
     let html = '';
     
     // 根据筛选条件过滤菜谱的函数
+    // 「食材」高亮时：先把菜谱展开成具体食材，再按左侧分类过滤；取消高亮就按菜谱原样显示
     const filterByCategory = (foodNames) => {
-        if (currentCalendarFilter === 'all') return foodNames;
-        return foodNames.filter(food => {
-            const recipe = findFoodItem(food);
-            return recipe && recipe.category === currentCalendarFilter;
+        let list = (foodNames || []).slice();
+        if (window.calendarIngredientsMode !== false) {
+            list = expandFoodsToIngredientsGlobal(list);
+        }
+        if (currentCalendarFilter === 'all') return list;
+        return list.filter(food => {
+            const item = findFoodItem(food);
+            const cat = item ? item.category : guessFoodCategory(food);
+            return cat === currentCalendarFilter;
         });
     };
     
@@ -5193,17 +5824,11 @@ function updateSelectedPanel(dateStr) {
     let filteredMomBreakfast = filterByCategory(momBreakfast);
     let sortedMomBreakfast = sortByCategory(filteredMomBreakfast);
     
-    html += `<div style="background: white; border: 1px solid #eee; border-radius: 12px; margin-bottom: 12px; overflow: hidden;">`;
-    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #fafafa; border-bottom: 1px solid #eee;">`;
-    html += `<span style="font-size: 0.75rem; font-weight: 600; color: #333;">早餐</span>`;
-    html += `<button class="edit-mom-breakfast-btn" data-date="${dateStr}" data-meal="mom_breakfast" style="background: none; border: none; cursor: pointer; padding: 4px 6px; display: flex; align-items: center;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 3l4 4L7 21H3v-4L17 3z"/>
-            <path d="M15 5l4 4"/>
-        </svg>
-    </button>`;
+    html += `<div class="panel-meal-block" data-date="${dateStr}" data-meal="mom_breakfast" style="background: transparent; border: none; border-radius: 0; margin-bottom: 6px; overflow: visible; cursor: pointer;">`;
+    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
+    html += `<span style="font-size: 0.62rem; font-weight: 400; color: #a0a0a0;">早餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;">`;
+    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
     if (sortedMomBreakfast.length > 0) {
         sortedMomBreakfast.forEach(food => {
             const tagClass = getTagClass(food);
@@ -5219,17 +5844,11 @@ function updateSelectedPanel(dateStr) {
     let filteredMomLunch = filterByCategory(momLunch);
     let sortedMomLunch = sortByCategory(filteredMomLunch);
     
-    html += `<div style="background: white; border: 1px solid #eee; border-radius: 12px; margin-bottom: 12px; overflow: hidden;">`;
-    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #fafafa; border-bottom: 1px solid #eee;">`;
-    html += `<span style="font-size: 0.75rem; font-weight: 600; color: #333;">午餐</span>`;
-    html += `<button class="edit-mom-lunch-btn" data-date="${dateStr}" data-meal="mom_lunch" style="background: none; border: none; cursor: pointer; padding: 4px 6px; display: flex; align-items: center;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 3l4 4L7 21H3v-4L17 3z"/>
-            <path d="M15 5l4 4"/>
-        </svg>
-    </button>`;
+    html += `<div class="panel-meal-block" data-date="${dateStr}" data-meal="mom_lunch" style="background: transparent; border: none; border-radius: 0; margin-bottom: 6px; overflow: visible; cursor: pointer;">`;
+    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
+    html += `<span style="font-size: 0.62rem; font-weight: 400; color: #a0a0a0;">午餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;">`;
+    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
     if (sortedMomLunch.length > 0) {
         sortedMomLunch.forEach(food => {
             const tagClass = getTagClass(food);
@@ -5245,17 +5864,11 @@ function updateSelectedPanel(dateStr) {
     let filteredMomDinner = filterByCategory(momDinner);
     let sortedMomDinner = sortByCategory(filteredMomDinner);
     
-    html += `<div style="background: white; border: 1px solid #eee; border-radius: 12px; margin-bottom: 12px; overflow: hidden;">`;
-    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #fafafa; border-bottom: 1px solid #eee;">`;
-    html += `<span style="font-size: 0.75rem; font-weight: 600; color: #333;">晚餐</span>`;
-    html += `<button class="edit-mom-dinner-btn" data-date="${dateStr}" data-meal="mom_dinner" style="background: none; border: none; cursor: pointer; padding: 4px 6px; display: flex; align-items: center;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 3l4 4L7 21H3v-4L17 3z"/>
-            <path d="M15 5l4 4"/>
-        </svg>
-    </button>`;
+    html += `<div class="panel-meal-block" data-date="${dateStr}" data-meal="mom_dinner" style="background: transparent; border: none; border-radius: 0; margin-bottom: 6px; overflow: visible; cursor: pointer;">`;
+    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
+    html += `<span style="font-size: 0.62rem; font-weight: 400; color: #a0a0a0;">晚餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;">`;
+    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
     if (sortedMomDinner.length > 0) {
         sortedMomDinner.forEach(food => {
             const tagClass = getTagClass(food);
@@ -5275,17 +5888,11 @@ function updateSelectedPanel(dateStr) {
     let filteredBabyBreakfast = filterByCategory(babyBreakfast);
     let sortedBabyBreakfast = sortByCategory(filteredBabyBreakfast);
     
-    html += `<div style="background: white; border: 1px solid #eee; border-radius: 12px; margin-bottom: 12px; overflow: hidden;">`;
-    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #FFF3E0;">`;
-    html += `<span style="font-size: 0.75rem; font-weight: 600; color: #ff9800;">早餐</span>`;
-    html += `<button class="edit-baby-breakfast-btn" data-date="${dateStr}" data-meal="baby_breakfast" style="background: none; border: none; cursor: pointer; padding: 4px 6px; display: flex; align-items: center;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff9800" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 3l4 4L7 21H3v-4L17 3z"/>
-            <path d="M15 5l4 4"/>
-        </svg>
-    </button>`;
+    html += `<div class="panel-meal-block" data-date="${dateStr}" data-meal="baby_breakfast" style="background: transparent; border: none; border-radius: 0; margin-bottom: 6px; overflow: visible; cursor: pointer;">`;
+    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
+    html += `<span style="font-size: 0.62rem; font-weight: 400; color: #e8971b;">早餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;">`;
+    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
     if (sortedBabyBreakfast.length > 0) {
         sortedBabyBreakfast.forEach(food => {
             const tagClass = getTagClass(food);
@@ -5301,17 +5908,11 @@ function updateSelectedPanel(dateStr) {
     let filteredBabyLunch = filterByCategory(babyLunch);
     let sortedBabyLunch = sortByCategory(filteredBabyLunch);
     
-    html += `<div style="background: white; border: 1px solid #eee; border-radius: 12px; margin-bottom: 12px; overflow: hidden;">`;
-    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #FFF3E0;">`;
-    html += `<span style="font-size: 0.75rem; font-weight: 600; color: #ff9800;">午餐</span>`;
-    html += `<button class="edit-baby-lunch-btn" data-date="${dateStr}" data-meal="baby_lunch" style="background: none; border: none; cursor: pointer; padding: 4px 6px; display: flex; align-items: center;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff9800" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 3l4 4L7 21H3v-4L17 3z"/>
-            <path d="M15 5l4 4"/>
-        </svg>
-    </button>`;
+    html += `<div class="panel-meal-block" data-date="${dateStr}" data-meal="baby_lunch" style="background: transparent; border: none; border-radius: 0; margin-bottom: 6px; overflow: visible; cursor: pointer;">`;
+    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
+    html += `<span style="font-size: 0.62rem; font-weight: 400; color: #e8971b;">午餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;">`;
+    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
     if (sortedBabyLunch.length > 0) {
         sortedBabyLunch.forEach(food => {
             const tagClass = getTagClass(food);
@@ -5327,17 +5928,11 @@ function updateSelectedPanel(dateStr) {
     let filteredBabyDinner = filterByCategory(babyDinner);
     let sortedBabyDinner = sortByCategory(filteredBabyDinner);
     
-    html += `<div style="background: white; border: 1px solid #eee; border-radius: 12px; margin-bottom: 12px; overflow: hidden;">`;
-    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #FFF3E0;">`;
-    html += `<span style="font-size: 0.75rem; font-weight: 600; color: #ff9800;">晚餐</span>`;
-    html += `<button class="edit-baby-dinner-btn" data-date="${dateStr}" data-meal="baby_dinner" style="background: none; border: none; cursor: pointer; padding: 4px 6px; display: flex; align-items: center;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff9800" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 3l4 4L7 21H3v-4L17 3z"/>
-            <path d="M15 5l4 4"/>
-        </svg>
-    </button>`;
+    html += `<div class="panel-meal-block" data-date="${dateStr}" data-meal="baby_dinner" style="background: transparent; border: none; border-radius: 0; margin-bottom: 6px; overflow: visible; cursor: pointer;">`;
+    html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
+    html += `<span style="font-size: 0.62rem; font-weight: 400; color: #e8971b;">晚餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;">`;
+    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
     if (sortedBabyDinner.length > 0) {
         sortedBabyDinner.forEach(food => {
             const tagClass = getTagClass(food);
@@ -5350,10 +5945,19 @@ function updateSelectedPanel(dateStr) {
     const __babyHtml = html.slice(__babyStart);
     html = html.slice(0, __babyStart);
     // 按当前查看的人渲染：妈妈 / 汤汤 / 全部（两组都显示）
-    html += (pvPanel === 'baby') ? __babyHtml : ((pvPanel === 'all') ? (__momHtml + __babyHtml) : __momHtml);
+    if (pvPanel === 'baby') {
+        html += `<div class="pv-group pv-group-baby">${__babyHtml}</div>`;
+    } else if (pvPanel === 'all') {
+        if (__momHtml) html += `<div class="pv-group pv-group-mom">${__momHtml}</div>`;
+        if (__babyHtml) html += `<div class="pv-group pv-group-baby">${__babyHtml}</div>`;
+    } else {
+        html += `<div class="pv-group pv-group-mom">${__momHtml}</div>`;
+    }
 
     panel.innerHTML = html;
-    
+    // 每个餐次块右上角的「复制」按钮 + 底部的感想行
+    try { if (typeof syncPanelExtras === 'function') syncPanelExtras(panel, dateStr); } catch (e) { }
+
     // 绑定菜谱标签点击事件
     document.querySelectorAll('.cal-meal-tag').forEach(tag => {
         tag.addEventListener('click', (e) => {
@@ -5363,20 +5967,31 @@ function updateSelectedPanel(dateStr) {
         });
     });
     
-    // 绑定编辑按钮事件：直接进入该日期该餐次的「食材/菜谱」选择模式（不再中转「每日记录」）
-    document.querySelectorAll('[class^="edit-"]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+    // 点餐次空白处 = 打开该日期该餐次的「食材 / 菜谱」选择界面
+    // 妈妈那块默认妈妈、汤汤那块默认汤汤
+    const __openMealSelect = (date, meal) => {
+        if (date && meal && typeof openSelectUnified === 'function') {
+            currentRecordDate = date;
+            selectReturnView = 'calendarView';
+            selectFromList = true;
+            openSelectUnified(meal);
+        } else if (date && typeof openRecordModal === 'function') {
+            openRecordModal(date);
+        }
+    };
+    panel.querySelectorAll('.panel-meal-block').forEach(block => {
+        block.addEventListener('click', (e) => {
+            if (e.target && e.target.closest && e.target.closest('.cal-meal-tag')) return;   // 点食材标签看详情
             e.stopPropagation();
-            const date = btn.getAttribute('data-date');
-            const meal = btn.getAttribute('data-meal');
-            if (date && meal && typeof openSelectUnified === 'function') {
-                currentRecordDate = date;
-                selectReturnView = 'calendarView';
-                selectFromList = true;
-                openSelectUnified(meal);
-            } else if (date) {
-                openRecordModal(date);
-            }
+            __openMealSelect(block.getAttribute('data-date'), block.getAttribute('data-meal'));
+        });
+    });
+    // 整块色底的留白处也点得动：按这块颜色默认到那个人（妈妈绿块 / 汤汤黄块）的早餐
+    panel.querySelectorAll('.pv-group-mom, .pv-group-baby').forEach(g => {
+        const who = g.classList.contains('pv-group-baby') ? 'baby' : 'mom';
+        g.addEventListener('click', (e) => {
+            if (e.target && e.target.closest && (e.target.closest('.panel-meal-block') || e.target.closest('.cal-meal-tag'))) return;
+            __openMealSelect(window.__lastSelectedDate, who + '_breakfast');
         });
     });
 }
@@ -5388,9 +6003,11 @@ function renderMenuManagement() {
     (menuItemsList || []).forEach(function (m) { if (m && m.category === '蔬菜' && m.vegSub === '瓜豆') m.vegSub = '瓜果'; });
     const container = document.getElementById('menuItemsContainer');
     // 左侧分类计数基数：开启「已有」时只统计家里已有的食材，让数字与主列表一致
-    const countBase = menuOnlyOwned
+    let countBase = menuOnlyOwned
         ? (menuItemsList || []).filter(m => (typeof isFoodOwned === 'function') && isFoodOwned(m.name))
         : (menuItemsList || []);
+    // 左侧分类计数跟着爱心模式走：绿=只数妈妈用过的、黄=只数汤汤用过的，数字与列表保持一致
+    if (pendingMealType === null) countBase = countBase.filter(itemMeetsPersonFilter);
     const total = countBase.length;
     document.getElementById('countAll').innerText = total;
 document.getElementById('countMain').innerText = countBase.filter(m => m.category === "主食").length;
@@ -5444,11 +6061,14 @@ document.getElementById('countFruit').innerText = countBase.filter(m => m.catego
     setCount('countSideDish', '配菜');
     setCount('countCatSeasoning', '调料');
 
-    let filtered = currentMenuCat === 'all' ? menuItemsList : menuItemsList.filter(m => m.category === currentMenuCat);
-    if (currentMenuCat === '蔬菜' && currentMenuSub) {
+    // 搜索时不限定分类：只要有关键词，就在「全部食材」里搜
+    const menuKeyword = currentSearchKeyword.trim().toLowerCase();
+    const menuSearching = menuKeyword !== '';
+    let filtered = (currentMenuCat === 'all' || menuSearching) ? menuItemsList.slice() : menuItemsList.filter(m => m.category === currentMenuCat);
+    if (!menuSearching && currentMenuCat === '蔬菜' && currentMenuSub) {
         filtered = filtered.filter(m => (typeof vegEffectiveSub === 'function' ? vegEffectiveSub(m) : (m.vegSub || '')) === currentMenuSub);
     }
-    if (currentMenuCat === '蛋白质' && currentMenuSub) {
+    if (!menuSearching && currentMenuCat === '蛋白质' && currentMenuSub) {
         filtered = filtered.filter(m => {
             const v = (m.proteinSub || '').trim();
             const eff = (v === '肉') ? '畜肉' : (v === '禽') ? '禽肉' : ((v && v !== '肉蛋禽') ? v : (guessProteinSub(m.name) || '畜肉'));
@@ -5461,8 +6081,8 @@ document.getElementById('countFruit').innerText = countBase.filter(m => m.catego
         filtered = filtered.filter(m => (typeof isFoodOwned === 'function') && isFoodOwned(m.name));
     }
     
-    if (currentSearchKeyword.trim() !== '') {
-    const keyword = currentSearchKeyword.trim().toLowerCase();
+    if (menuSearching) {
+    const keyword = menuKeyword;
     filtered = filtered.filter(item => {
         // 搜索名称
         if (item.name.toLowerCase().includes(keyword)) return true;
@@ -5475,6 +6095,13 @@ document.getElementById('countFruit').innerText = countBase.filter(m => m.catego
         return false;
     });
 }
+
+    // 爱心模式过滤：绿=只看妈妈用过的、黄=只看汤汤用过的；双色心=全部
+    // 给餐单挑食材（选择模式）时不过滤，否则新加的食材会找不到
+    if (pendingMealType === null) {
+        filtered = filtered.filter(itemMeetsPersonFilter);
+    }
+
     if (currentSortMode === 'count') {
         if (currentSortDirection === 'desc') {
             filtered.sort((a, b) => (b.timesUsed || 0) - (a.timesUsed || 0));
@@ -5494,7 +6121,7 @@ document.getElementById('countFruit').innerText = countBase.filter(m => m.catego
     }
 
     // 「全部」视图：按左侧分类的先后顺序分组显示（组内保持上面选定的排序）
-    if (currentMenuCat === 'all') {
+    if (currentMenuCat === 'all' || menuSearching) {
         const CAT_ORDER = ['主食', '蔬菜', '蛋白质', '油脂', '水果', '配菜', '调料'];
         filtered.sort((a, b) => {
             const ia = CAT_ORDER.indexOf(a.category);
@@ -5529,7 +6156,7 @@ document.getElementById('countFruit').innerText = countBase.filter(m => m.catego
     let groupBySub = null; // { subOf, order }
     const noSearch = currentSearchKeyword.trim() === '';
     // 「全部」视图：按一级分类分区显示（只分大类，不再往下分子类）
-    if (noSearch && currentMenuCat === 'all') {
+    if (currentMenuCat === 'all' || menuSearching) {
         const cats = ['主食', '蔬菜', '蛋白质', '油脂', '水果', '配菜', '调料'];
         groupBySub = {
             order: cats.concat('其他'),
@@ -5601,8 +6228,8 @@ document.getElementById('countFruit').innerText = countBase.filter(m => m.catego
         });
     });
 
-    // 「已有」角标：点击把它从清单的「家里已有」里移出
-    container.querySelectorAll('.owned-badge').forEach(badge => {
+    // 「已有」角标（绿圆白勾）：点击把它从清单的「家里已有」里移出
+    container.querySelectorAll('.owned-check-btn, .owned-badge').forEach(badge => {
         badge.addEventListener('click', (e) => {
             e.stopPropagation();
             toggleFoodOwned(badge.getAttribute('data-name'));
@@ -5676,6 +6303,56 @@ function itemHasPhoto(item) {
     return !!(item && (item.localThumbnail || item.localImage || item.image));
 }
 
+// ===== 使用次数：绿爱心=妈妈次数、黄爱心=汤汤次数 =====
+const USE_MOM_COLOR = '#7ea77e';     // 妈妈：绿
+const USE_BABY_COLOR = '#ffb400';    // 汤汤：黄
+function miniHeartSvg(color, size) {
+    size = size || 9;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 48 48" aria-hidden="true"'
+        + ' style="display:inline-block;vertical-align:-1px;">'
+        + '<path fill="' + color + '" d="M24,40S7,35.578,7,18.482C7,13.245,11.349,8,16.714,8A10.088,10.088,0,0,1,24,11.556,10.088,10.088,0,0,1,31.286,8C36.651,8,41,13.245,41,18.482,41,35.523,24,40,24,40Z"/></svg>';
+}
+// 形如：绿♥2 黄♥1 —— 绿色爱心=妈妈用过几次、黄色爱心=汤汤用过几次，两个都显示（为 0 也显示）
+// 只有两边都是 0（一次都没用过）才返回空串，不占卡片位置
+function usageCountHtml(item, size) {
+    if (!item) return '';
+    const mom = Number(item.timesMom) || 0;
+    const baby = Number(item.timesBaby) || 0;
+    if (!mom && !baby) return '';
+    return '<span class="use-cnt use-mom">' + miniHeartSvg(USE_MOM_COLOR, size) + '<b>' + mom + '</b></span>'
+         + '<span class="use-cnt use-baby">' + miniHeartSvg(USE_BABY_COLOR, size) + '<b>' + baby + '</b></span>';
+}
+// 卡片 / 列表上的次数（纯数字，不带爱心）：
+// 双色心（全部）= 总次数；绿色爱心 = 妈妈用过的次数；黄色爱心 = 汤汤用过的次数
+function useCountNumber(item) {
+    if (!item) return 0;
+    const mom = Number(item.timesMom) || 0;
+    const baby = Number(item.timesBaby) || 0;
+    const pv = window.currentPersonView;
+    if (pv === 'mom') return mom;
+    if (pv === 'baby') return baby;
+    const total = Number(item.timesUsed) || 0;
+    return total || (mom + baby);
+}
+
+// 卡片左上角的次数徽标：数字颜色跟着左上角爱心走（绿心=绿数字、黄心=黄数字、双色心=灰绿）
+function useNumBadgeHtml(item) {
+    const n = useCountNumber(item);
+    if (!n) return '';
+    const pv = window.currentPersonView;
+    const tone = (pv === 'baby') ? 'baby' : (pv === 'mom' ? 'mom' : 'all');
+    return '<div class="menu-card-use"><span class="use-num num-' + tone + '">' + n + '</span></div>';
+}
+
+// 当前爱心模式该不该显示这一条：绿=只看妈妈用过的，黄=只看汤汤用过的，双色心=全显示
+function itemMeetsPersonFilter(item) {
+    if (!item) return false;
+    const pv = window.currentPersonView;
+    if (pv === 'baby') return (Number(item.timesBaby) || 0) > 0;
+    if (pv === 'mom') return (Number(item.timesMom) || 0) > 0;
+    return true;
+}
+
 // 食材卡片 HTML（供分区/非分区两种渲染复用）
 function renderMenuCardHtml(item, isSelectMode, breakRow) {
     let _s = '';
@@ -5710,11 +6387,10 @@ function renderMenuCardHtml(item, isSelectMode, breakRow) {
         }
         
         _s += '<div class="menu-card-name">' + escapeHtml(item.name) + '</div>';
-        if (item.timesUsed > 0) {
-            _s += '<div class="menu-card-use">' + item.timesUsed + '</div>';
-        }
+        _s += useNumBadgeHtml(item);
         if (isFoodOwned(item.name)) {
-            _s += '<div class="owned-badge" data-name="' + escapeHtml(item.name) + '" title="已有（点击移出）">已有</div>';
+            _s += '<div class="owned-check owned-check-btn" data-name="' + escapeHtml(item.name) + '" role="button" title="已有（点击移出）">'
+                + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6.5L9.4 17.1 4 11.7"/></svg></div>';
         }
         if (!isSelectMode) {
             const linkedRecipe = findLinkedRecipe(item);
@@ -5916,23 +6592,30 @@ function renderRecipeManagement() {
     const container = document.getElementById('recipeItemsContainer');
     if (!container) return;
 
-    document.getElementById('recipeCountAll').innerText = recipeItemsList.length;
-    document.getElementById('recipeCountMain').innerText = recipeItemsList.filter(m => m.category === "主食").length;
-    document.getElementById('recipeCountSide').innerText = recipeItemsList.filter(m => m.category === "蔬菜").length;
-    document.getElementById('recipeCountSoup').innerText = recipeItemsList.filter(m => m.category === "蛋白质").length;
-    document.getElementById('recipeCountDessert').innerText = recipeItemsList.filter(m => m.category === "油脂").length;
-    document.getElementById('recipeCountFruit').innerText = recipeItemsList.filter(m => m.category === "水果").length;
+    // 左侧计数基数：跟着爱心模式走（绿=只数妈妈用过的、黄=只数汤汤用过的），与列表一致
+    const recipeCountBase = (pendingMealType === null)
+        ? recipeItemsList.filter(itemMeetsPersonFilter)
+        : recipeItemsList;
+    document.getElementById('recipeCountAll').innerText = recipeCountBase.length;
+    document.getElementById('recipeCountMain').innerText = recipeCountBase.filter(m => m.category === "主食").length;
+    document.getElementById('recipeCountSide').innerText = recipeCountBase.filter(m => m.category === "蔬菜").length;
+    document.getElementById('recipeCountSoup').innerText = recipeCountBase.filter(m => m.category === "蛋白质").length;
+    document.getElementById('recipeCountDessert').innerText = recipeCountBase.filter(m => m.category === "油脂").length;
+    document.getElementById('recipeCountFruit').innerText = recipeCountBase.filter(m => m.category === "水果").length;
     const setRecipeCount = (id, cat) => {
         const el = document.getElementById(id);
-        if (el) el.innerText = recipeItemsList.filter(m => m.category === cat).length;
+        if (el) el.innerText = recipeCountBase.filter(m => m.category === cat).length;
     };
     setRecipeCount('recipeCountSideDish', '配菜');
     setRecipeCount('recipeCountCatSeasoning', '调料');
 
-    let filtered = currentRecipeCat === 'all' ? recipeItemsList.slice() : recipeItemsList.filter(m => m.category === currentRecipeCat);
+    // 搜索时不限定分类：只要有关键词，就在「全部菜谱」里搜
+    const recipeKeyword = (currentRecipeSearch || '').trim().toLowerCase();
+    const recipeSearching = recipeKeyword !== '';
+    let filtered = (currentRecipeCat === 'all' || recipeSearching) ? recipeItemsList.slice() : recipeItemsList.filter(m => m.category === currentRecipeCat);
 
-    if (currentRecipeSearch.trim() !== '') {
-        const keyword = currentRecipeSearch.trim().toLowerCase();
+    if (recipeSearching) {
+        const keyword = recipeKeyword;
         filtered = filtered.filter(item => {
             if ((item.name || '').toLowerCase().includes(keyword)) return true;
             if (item.ingredients && item.ingredients.toLowerCase().includes(keyword)) return true;
@@ -5951,6 +6634,11 @@ function renderRecipeManagement() {
     // 「可做」筛选：只显示材料齐全的菜谱
     if (recipeOnlyCookable) {
         filtered = filtered.filter(item => recipeAllIngredientsOwned(item));
+    }
+
+    // 爱心模式过滤：绿=只看妈妈用过的、黄=只看汤汤用过的（给餐单挑菜谱时不过滤）
+    if (typeof pendingMealType === 'undefined' || pendingMealType === null) {
+        filtered = filtered.filter(itemMeetsPersonFilter);
     }
 
     if (currentRecipeSortMode === 'count') {
@@ -6016,9 +6704,7 @@ function renderRecipeManagement() {
             html += '<div class="menu-card-photo"><img src="' + imgSrc + '" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.style.display=\'none\';"></div>';
         }
         html += '<div class="menu-card-name">' + escapeHtml(item.name) + '</div>';
-        if (item.timesUsed > 0) {
-            html += '<div class="menu-card-use">' + item.timesUsed + '</div>';
-        }
+        html += useNumBadgeHtml(item);
         if (recipeAllIngredientsOwned(item)) {
             html += '<div class="owned-check" title="配菜、食材、调料都齐了"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6.5L9.4 17.1 4 11.7"/></svg></div>';
         }
@@ -6027,7 +6713,7 @@ function renderRecipeManagement() {
 
     // 「全部」视图：按一级分类分区显示（只分大类，不再往下分子类）；搜索时不分区
     const recipeNoSearch = (currentRecipeSearch || '').trim() === '';
-    if (recipeNoSearch && currentRecipeCat === 'all') {
+    if (currentRecipeCat === 'all' || recipeSearching) {
         const cats = ['主食', '蔬菜', '蛋白质', '油脂', '水果', '配菜', '调料'];
         const order = cats.concat('其他');
         const buckets = {};
@@ -6799,6 +7485,15 @@ function bindCategoryFilters() {
     document.querySelectorAll('#listView .filter-cat').forEach(el => { 
         el.addEventListener('click', () => { 
             const cat = el.getAttribute('data-cat'); 
+
+            // 「食材」是开关：控制菜谱要不要展开成食材，和分类筛选互不影响
+            if (cat === '__ingredients') {
+                window.listIngredientsMode = !(window.listIngredientsMode !== false);
+                el.classList.toggle('active', window.listIngredientsMode);
+                renderWeeklyList();
+                return;
+            }
+
             // 已高亮的分类再点一次 = 取消筛选，展开回「全」
             const wasActive = el.classList.contains('active');
             // 「全」已高亮时再点 = 折叠非今天的日期（只展开今天）；再点恢复展开
@@ -6809,7 +7504,7 @@ function bindCategoryFilters() {
             }
             // 选了别的分类（或从别处切回全）：退出「只展开今天」状态
             planFoldOthers = false;
-            document.querySelectorAll('#listView .filter-cat').forEach(c => c.classList.remove('active')); 
+            document.querySelectorAll('#listView .filter-cat:not(.ingredients-view-btn)').forEach(c => c.classList.remove('active')); 
             if (wasActive && cat !== 'all') {
                 const allChip = document.querySelector('#listView .filter-cat[data-cat="all"]');
                 if (allChip) allChip.classList.add('active');
@@ -6914,16 +7609,28 @@ if (searchInput) {
 document.querySelectorAll('.calendar-filter-cat').forEach(cat => {
     cat.addEventListener('click', () => {
         const filterCat = cat.getAttribute('data-cal-cat');
-        currentCalendarFilter = filterCat;
-        
-        // 移除所有标签的 active 类
-        document.querySelectorAll('.calendar-filter-cat').forEach(c => c.classList.remove('active'));
-        // 给当前点击的标签添加 active 类
-        cat.classList.add('active');
-        
+
+        if (filterCat === '__ingredients') {
+            // 「食材」是开关：高亮 = 菜谱展开成食材显示；取消高亮 = 按菜谱原样显示
+            window.calendarIngredientsMode = !(window.calendarIngredientsMode !== false);
+            cat.classList.toggle('active', window.calendarIngredientsMode);
+        } else {
+            currentCalendarFilter = filterCat;
+            // 只清掉分类胶囊的高亮，「食材」按钮自己的高亮不受影响
+            document.querySelectorAll('.calendar-filter-cat:not(.ingredients-view-btn)').forEach(c => c.classList.remove('active'));
+            cat.classList.add('active');
+        }
+
+        // 胶囊上的数量 + 格子里的食材条数，都按新模式重算
+        if (typeof updateCalendarCategoryCounts === 'function') updateCalendarCategoryCounts();
+        if (typeof decorateCalFoodCount === 'function') decorateCalFoodCount();
+
         // 刷新当前选中日期的显示
         const selectedDay = document.querySelector('.cal-day.selected');
-        if (selectedDay && selectedDay.textContent && !isNaN(parseInt(selectedDay.textContent))) {
+        const selDate = (selectedDay && selectedDay.dataset) ? selectedDay.dataset.date : '';
+        if (selDate) {
+            updateSelectedPanel(selDate);
+        } else if (selectedDay && selectedDay.textContent && !isNaN(parseInt(selectedDay.textContent))) {
             const year = currentCalendarYear;
             const month = currentCalendarMonth + 1;
             const day = parseInt(selectedDay.textContent);
@@ -6934,7 +7641,7 @@ document.querySelectorAll('.calendar-filter-cat').forEach(cat => {
             const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
             updateSelectedPanel(todayStr);
             document.querySelectorAll('.cal-day').forEach(dayEl => {
-                if (dayEl.textContent == today.getDate()) {
+                if ((dayEl.dataset && dayEl.dataset.date === todayStr) || dayEl.textContent == today.getDate()) {
                     dayEl.classList.add('selected');
                 }
             });
@@ -8565,8 +9272,8 @@ function recalculateAllUsageCounts() {
     const lists = [menuItemsList];
     if (typeof recipeItemsList !== 'undefined' && Array.isArray(recipeItemsList)) lists.push(recipeItemsList);
 
-    // 先重置使用次数 / 最后使用日期
-    lists.forEach(list => list.forEach(it => { it.timesUsed = 0; it.lastCook = null; }));
+    // 先重置使用次数 / 最后使用日期（timesMom / timesBaby = 妈妈用了几次、汤汤用了几次）
+    lists.forEach(list => list.forEach(it => { it.timesUsed = 0; it.lastCook = null; it.timesMom = 0; it.timesBaby = 0; }));
 
     // 遍历计划里所有记录（mom_ / baby_ 三餐，兼容旧的 breakfast/lunch/dinner 结构）
     // 计划里出现过一次就算一次
@@ -8583,6 +9290,10 @@ function recalculateAllUsageCounts() {
                     const hit = list.find(r => r && norm(r.name) === n);
                     if (!hit) return;
                     hit.timesUsed = (hit.timesUsed || 0) + 1;
+                    const _k = String(k).toLowerCase();
+                    const _who = _k.indexOf('baby') === 0 ? 'baby' : (_k.indexOf('mom') === 0 ? 'mom' : 'both');
+                    if (_who !== 'baby') hit.timesMom = (hit.timesMom || 0) + 1;
+                    if (_who !== 'mom') hit.timesBaby = (hit.timesBaby || 0) + 1;
                     if (!hit.lastCook || hit.lastCook === 'なし' || dateStr > hit.lastCook) hit.lastCook = dateStr;
                 });
             });
@@ -11618,12 +12329,10 @@ function renderMethodImagesEditable() {
 
 /* ===== 二、列表页筛选行最左边的「妈妈 / 汤汤」切换 ===== */
 (function () {
-  var LS_KEY = 'recipe_person_view';
-  var state = 'mom';
-  try {
-    var saved = localStorage.getItem(LS_KEY);
-    if (saved === 'baby' || saved === 'mom' || saved === 'all') state = saved;
-  } catch (e) {}
+  // 固定「全部」（左绿右黄的双色心）：每次打开网页都是这个模式，不记忆上次点选。
+  var LS_KEY = 'recipe_person_view_v2';
+  var state = 'all';
+  try { localStorage.removeItem(LS_KEY); } catch (e) {}
 
   var CSS = ''
     + '.category-filter-bar{position:relative;}'
@@ -11669,11 +12378,14 @@ function renderMethodImagesEditable() {
           : (state === 'baby' ? '汤汤（点一下看全部）' : '妈妈（点一下看汤汤）');
       }
     }
-    try { localStorage.setItem(LS_KEY, state); } catch (e) {}
+    /* 不再持久化：刷新/重开网页一律回到「全部」双色心 */
   }
 
   // 切换后让当前界面按「对应的人」重绘：计划列表 / 日历圆点与当日详情
   function rerender() {
+    try { if (typeof recalculateAllUsageCounts === 'function') recalculateAllUsageCounts(); } catch (e) { console.warn(e); }
+    try { if (typeof renderMenuManagement === 'function') renderMenuManagement(); } catch (e) { console.warn(e); }
+    try { if (typeof renderRecipeManagement === 'function') renderRecipeManagement(); } catch (e) { console.warn(e); }
     try { if (typeof renderWeeklyList === 'function') renderWeeklyList(); } catch (e) { console.warn(e); }
     try { if (typeof renderCalendar === 'function') renderCalendar(); } catch (e) { console.warn(e); }
     try {
