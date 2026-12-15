@@ -2,7 +2,30 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="format-detection" content="telephone=no">
+    <script>
+    /* 手机端防放大：iOS Safari 在输入框字号 <16px 时会自动放大整页，聚焦时临时提到 16px */
+    (function () {
+        var isTouch = false;
+        try { isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) {}
+        if (!isTouch) return;
+        var lastEl = null, lastSize = '';
+        document.addEventListener('focusin', function (e) {
+            var el = e.target;
+            if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+            lastEl = el;
+            lastSize = el.style.fontSize || '';
+            el.style.fontSize = '16px';
+        }, true);
+        document.addEventListener('focusout', function (e) {
+            if (lastEl && e.target === lastEl) {
+                lastEl.style.fontSize = lastSize;
+                lastEl = null;
+            }
+        }, true);
+    })();
+    </script>
     <title>食谱计划 | 饮食管理</title>
     <link href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
@@ -14,7 +37,7 @@ window.imgCacheSrc = function (src) {
 };
 </script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', sans-serif; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Calibri, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif; }
         body { background: #ffffff; min-height: 100vh; }
         .main-container { max-width: 632px; margin: 0 auto; }
         .app-header { 
@@ -1504,7 +1527,7 @@ window.sortTriSvg = sortTriSvg;
         <div class="card">
 <div class="list-header" style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.8rem;">
     <button class="week-nav-btn" id="prevWeekBtn" style="margin: 0; padding: 0 8px;">&lt;</button>
-    <span class="week-range" id="weekRangeDisplay" style="flex: 1; text-align: center;">2026/6/8 (一) 〜 6/14 (日)</span>
+    <span class="week-range" id="weekRangeDisplay" style="flex: 1; text-align: center;">2026/6/8 (一) - 6/14 (日)</span>
     <button class="week-nav-btn" id="nextWeekBtn" style="margin: 0; padding: 0 8px;">&gt;</button>
 </div>
 <div class="category-filter-bar">
@@ -2123,7 +2146,7 @@ window.sortTriSvg = sortTriSvg;
 <!-- 第一行：标题行（左边X，中间"每日记录"） -->
 <div style="padding: 4px 16px; background: white; display: flex; align-items: center; justify-content: space-between;">
     <button id="recordModalCloseBtn" style="background: none; border: none; font-size: 14px; cursor: pointer; color: #999; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">✕</button>
-    <div style="font-size: 13px; font-weight: 500; color: #999; font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;">每日记录</div>
+    <div style="font-size: 13px; font-weight: 500; color: #999; font-family: Calibri, 'Microsoft YaHei', sans-serif;">每日记录</div>
     <div style="width: 28px;"></div>
 </div>
         
@@ -2700,6 +2723,10 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
     // 只要这次换了图（或删了图），缩略图一定和主图同步，不再沿用旧缩略图
     if (finalImageUrl && !finalThumbnail) {
         try { finalThumbnail = await makeThumbFromSrc(finalImageUrl, 200); } catch (e) { finalThumbnail = ''; }
+        // 远端直链没有 CORS 头，上面这步多半拿不到图；再用本机代理兜一次
+        if (!finalThumbnail && /^https?:/i.test(finalImageUrl)) {
+            try { finalThumbnail = await thumbFromRemoteViaProxy(finalImageUrl); } catch (e) {}
+        }
     }
     // 新图如果是远端地址，把这个地址的本地缓存作废，保证重新取到的是新内容
     if (finalImageUrl && /^https?:/i.test(finalImageUrl)) {
@@ -2991,6 +3018,23 @@ function makeThumbFromSrc(src, size) {
     });
 }
 
+// 远端图片做缩略图：Gitee/GitHub 直链没有 CORS 头，直接 canvas.toDataURL 会被污染，
+// 所以走本机助手 17890 的 /img 代理（服务端取字节），再转成同源 blob 画缩略图
+async function thumbFromRemoteViaProxy(url) {
+    try {
+        if (!url || !/^https?:/i.test(url)) return '';
+        var r = await fetch('http://127.0.0.1:17890/img?url=' + encodeURIComponent(url), { cache: 'force-cache' });
+        if (!r.ok) return '';
+        var b = await r.blob();
+        if (!b || !b.size) return '';
+        var ou = URL.createObjectURL(b);
+        var t = await makeThumbFromSrc(ou, 200);
+        try { URL.revokeObjectURL(ou); } catch (e) {}
+        return t || '';
+    } catch (e) { return ''; }
+}
+window.thumbFromRemoteViaProxy = thumbFromRemoteViaProxy;
+
 async function compressImage(file, maxWidth = 800, maxHeight = 800, quality = 0.7) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -3075,7 +3119,7 @@ function renderWeeklyList() {
     endDate.setDate(currentWeekStart.getDate() + 6);
     const endMonth = endDate.getMonth() + 1;
     const endDay = endDate.getDate();
-    document.getElementById('weekRangeDisplay').innerText = `${startMonth}/${startDay} 〜 ${endMonth}/${endDay}`;
+    document.getElementById('weekRangeDisplay').innerText = `${startMonth}/${startDay} - ${endMonth}/${endDay}`;
     
     // 生成一周的日期
     const weekDates = [];
@@ -3458,8 +3502,8 @@ function renderCalendarWeek() {
     if (titleElement) {
         const sameYear = start.getFullYear() === end.getFullYear();
         titleElement.innerText = sameYear
-            ? `${start.getFullYear()}年 ${start.getMonth() + 1}/${start.getDate()} 〜 ${end.getMonth() + 1}/${end.getDate()}`
-            : `${start.getFullYear()}年${start.getMonth() + 1}/${start.getDate()} 〜 ${end.getFullYear()}年${end.getMonth() + 1}/${end.getDate()}`;
+            ? `${start.getFullYear()}年 ${start.getMonth() + 1}/${start.getDate()} - ${end.getMonth() + 1}/${end.getDate()}`
+            : `${start.getFullYear()}年${start.getMonth() + 1}/${start.getDate()} - ${end.getFullYear()}年${end.getMonth() + 1}/${end.getDate()}`;
     }
 
     container.innerHTML = '';
@@ -4693,7 +4737,22 @@ function loadRecipeItems() {
 function saveRecipeItems() {
     try {
         localStorage.setItem(RECIPE_STORE_KEY, JSON.stringify({ items: recipeItemsList, nextId: nextRecipeId }));
-    } catch (e) { console.error('保存菜谱页数据失败', e); }
+    } catch (e) {
+        // 手机 localStorage 只有 ~5MB，缩略图是 dataURL 时会写爆；退一步去掉 dataURL 缩略图再存，
+        // 保证文字和图片链接一定存得下（缩略图没了也会用 localImage 显示）
+        console.warn('菜谱库写入超限，尝试去掉 base64 缩略图后重存', e);
+        try {
+            var slim = (recipeItemsList || []).map(function (r) {
+                if (!r) return r;
+                var c = Object.assign({}, r);
+                if (typeof c.localThumbnail === 'string' && /^data:/i.test(c.localThumbnail)) c.localThumbnail = '';
+                return c;
+            });
+            localStorage.setItem(RECIPE_STORE_KEY, JSON.stringify({ items: slim, nextId: nextRecipeId }));
+        } catch (e2) {
+            console.error('保存菜谱页数据失败', e2);
+        }
+    }
     // 菜谱库改动也顺带触发云端自动同步（与餐单数据共用同一份 Gitee 备份）
     try {
         if (window._recipeRestoring) return;
@@ -4713,12 +4772,22 @@ function cloudRecipeSnapshot() {
     };
 }
 
+// 云端下来的菜谱：没有缩略图但主图是内嵌 base64 时，用主图当缩略图，保证换设备也能看到照片
+function normalizeCloudRecipeImages(item) {
+    if (!item || typeof item !== 'object') return item;
+    if (!item.localThumbnail && item.localImage && /^data:image/i.test(item.localImage)) {
+        item.localThumbnail = item.localImage;
+    }
+    if (!item.localImage && item.image) item.localImage = item.image;
+    return item;
+}
+
 // 覆盖式恢复（从云端恢复按钮）
 function restoreRecipeItemsFromCloud(imported) {
     if (!imported || !Array.isArray(imported.recipeItems)) return 0;
     window._recipeRestoring = true;
     try {
-        const list = imported.recipeItems;
+        const list = imported.recipeItems.map(normalizeCloudRecipeImages);
         recipeItemsList = list;
         const maxId = list.reduce((m, r) => Math.max(m, parseInt(r && r.id, 10) || 0), 0);
         nextRecipeId = (typeof imported.nextRecipeId === 'number' && imported.nextRecipeId > maxId)
@@ -4741,6 +4810,7 @@ function mergeRecipeItemsFromCloud(imported) {
         let added = 0, updated = 0;
         for (const cloudItem of imported.recipeItems) {
             if (!cloudItem) continue;
+            normalizeCloudRecipeImages(cloudItem);
             const idx = (recipeItemsList || []).findIndex(local => String(local.id) === String(cloudItem.id));
             if (idx === -1) {
                 recipeItemsList.push(cloudItem);
@@ -5231,7 +5301,10 @@ function startLinkedRecipe() {
         document.getElementById('editRecipeCategory').value = category;
         highlightCategoryTag(category);
         if (srcItem) {
-            if (srcItem.ingredients) document.getElementById('editRecipeIngredients').value = srcItem.ingredients;
+            if (srcItem.ingredients) {
+                document.getElementById('editRecipeIngredients').value = srcItem.ingredients;
+                if (typeof renderIngredientTags === 'function') renderIngredientTags();
+            }
             if (srcItem.method) document.getElementById('editRecipeMethod').value = srcItem.method;
             if (srcItem.seasoning) {
                 document.getElementById('editRecipeSeasoning').value = srcItem.seasoning;
@@ -5280,6 +5353,7 @@ function moveItemToRecipe() {
         document.getElementById('editRecipeCategory').value = draft.category;
         highlightCategoryTag(draft.category);
         document.getElementById('editRecipeIngredients').value = draft.ingredients;
+        if (typeof renderIngredientTags === 'function') renderIngredientTags();
         document.getElementById('editRecipeSeasoning').value = draft.seasoning;
         if (typeof syncSeasoningTagsFromTextarea === 'function') syncSeasoningTagsFromTextarea();
         document.getElementById('editRecipeMethod').value = draft.method;
@@ -5346,6 +5420,7 @@ function openEditModal(id, target) {
     }
     if (typeof updateProteinSubRow === 'function') updateProteinSubRow();
     document.getElementById('editRecipeIngredients').value = item.ingredients || '';
+    if (typeof renderIngredientTags === 'function') renderIngredientTags();
     document.getElementById('editRecipeSeasoning').value = item.seasoning || '';
     if (typeof syncSeasoningTagsFromTextarea === "function") syncSeasoningTagsFromTextarea();
     
@@ -5861,6 +5936,7 @@ function renderIngredientTags() {
     box.innerHTML = lines.map((l, i) =>
         '<span class="ingredient-tag">' + escapeHtml(l) + '<span class="it-del" data-idx="' + i + '" title="删除">×</span></span>'
     ).join('');
+    window.__ingredientTagSig = lines.join('\u0001');
 }
 function addIngredientFromInput() {
     const inp = document.getElementById('ingredientCustomInput');
@@ -5895,12 +5971,25 @@ document.getElementById('ingredientTagBox')?.addEventListener('click', function 
         setIngredientLines(lines);
     }
 });
-// 打开编辑弹窗时把 textarea 内容渲染成标签
+// 打开编辑弹窗时把 textarea 内容渲染成标签；弹窗开着时定时对齐（导入/回填会直接改 textarea.value，不触发事件）
 (function () {
     const modal = document.getElementById('recipeEditModalV2');
     if (!modal || typeof MutationObserver === 'undefined') return;
+    let timer = null;
+    function syncNow() {
+        if (!modal.style.display || modal.style.display === 'none') return;
+        const sig = ingredientLines().join('\u0001');
+        if (sig !== window.__ingredientTagSig) renderIngredientTags();
+    }
     new MutationObserver(function () {
-        if (modal.style.display && modal.style.display !== 'none') renderIngredientTags();
+        const open = modal.style.display && modal.style.display !== 'none';
+        if (open) {
+            renderIngredientTags();
+            if (!timer) timer = setInterval(syncNow, 500);
+        } else if (timer) {
+            clearInterval(timer);
+            timer = null;
+        }
     }).observe(modal, { attributes: true, attributeFilter: ['style'] });
 })();
 
@@ -6858,6 +6947,7 @@ function openWishEdit(recipeName) {
     document.getElementById('editRecipeUrl').value = item.recipeUrl || '';
     document.getElementById('editRecipeCategory').value = item.category;
     document.getElementById('editRecipeIngredients').value = item.ingredients || '';
+    if (typeof renderIngredientTags === 'function') renderIngredientTags();
     document.getElementById('editRecipeSeasoning').value = item.seasoning || '';
     if (typeof syncSeasoningTagsFromTextarea === "function") syncSeasoningTagsFromTextarea();
     
@@ -9021,6 +9111,7 @@ async function importRecipeFromLink() {
         document.getElementById('editRecipeName').value = d.name || '';
         document.getElementById('editRecipeUrl').value = d.recipeUrl || url;
         document.getElementById('editRecipeIngredients').value = d.ingredients || '';
+        if (typeof renderIngredientTags === 'function') renderIngredientTags();
         document.getElementById('editRecipeMethod').value = xhsStripStepNums(d.method || '');
         var season = (d.seasoning || '').split('\n').filter(function(x) { return x.trim(); });
         document.getElementById('editRecipeSeasoning').value = season.join('\n');
@@ -9044,6 +9135,14 @@ async function importRecipeFromLink() {
                 var u = await uploadImageToGitHub(cf);
                 if (i === 0) {
                     window._tempEditImageDataUrl = u;
+                    // 关键：用本地这张图直接生成 200px 缩略图（同源 blob，不会被跨域污染），
+                    // 这样缩略图会跟着云端同步走，换到手机不依赖远端图片链接也能显示
+                    try {
+                        var blobUrl = URL.createObjectURL(cf);
+                        var th = await makeThumbFromSrc(blobUrl, 200);
+                        try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+                        if (th) window._tempEditThumbnailDataUrl = th;
+                    } catch (_) {}
                     renderMainImageEditable(u);
                 } else {
                     window._tempMethodImages.push(u);
@@ -9753,6 +9852,23 @@ function renderMethodImagesEditable() {
   }
   window.__alignPersonHeart = alignHeart;
 
+  // 切换心形只在首页（列表）出现，其余界面隐藏
+  function isHomeView() {
+    var lv = document.getElementById('listView');
+    if (!lv) return true;
+    if (lv.classList.contains('active-view')) return true;
+    // 没有任何面板处于激活态时也算首页（首屏尚未初始化）
+    return !document.querySelector('.view-panel.active-view');
+  }
+  function syncHeartVisibility() {
+    var box = document.getElementById('personSwitch');
+    if (!box) return;
+    var home = isHomeView();
+    box.style.display = home ? '' : 'none';
+    if (home) setTimeout(alignHeart, 0);
+  }
+  window.__syncPersonHeartVis = syncHeartVisibility;
+
   function boot() {
     var st = document.createElement('style');
     st.textContent = CSS;
@@ -9760,9 +9876,32 @@ function renderMethodImagesEditable() {
     buildSwitch();
     applyState();
     rerender();
+    syncHeartVisibility();
     setTimeout(alignHeart, 0);
     setTimeout(alignHeart, 300);
     window.addEventListener('resize', alignHeart);
+    // 切页时同步显隐（包一层 switchTab，另外再用观察+点击兜底）
+    try {
+      if (typeof window.switchTab === 'function' && !window.__stWrappedForHeart) {
+        window.__stWrappedForHeart = true;
+        var _st = window.switchTab;
+        window.switchTab = function () {
+          var r = _st.apply(this, arguments);
+          syncHeartVisibility();
+          return r;
+        };
+      }
+    } catch (e) {}
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('.tab-btn')) setTimeout(syncHeartVisibility, 0);
+    }, true);
+    try {
+      if (window.MutationObserver) {
+        document.querySelectorAll('.view-panel').forEach(function (p) {
+          new MutationObserver(syncHeartVisibility).observe(p, { attributes: true, attributeFilter: ['class'] });
+        });
+      }
+    } catch (e) {}
     // 列表每次重绘后自动重新对齐
     try {
       if (typeof window.renderWeeklyList === 'function' && !window.__wrAligned) {
@@ -10023,6 +10162,78 @@ function renderMethodImagesEditable() {
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
+})();
+</script>
+<script>
+/* 关掉浏览器自带的拼写检查：输入框里不再出现红色波浪线 */
+(function () {
+    function off() {
+        document.querySelectorAll('input, textarea').forEach(function (el) {
+            el.spellcheck = false;
+            try { el.setAttribute('autocorrect', 'off'); el.setAttribute('autocapitalize', 'off'); } catch (e) {}
+        });
+    }
+    off();
+    document.addEventListener('focusin', function (e) {
+        var t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) t.spellcheck = false;
+    });
+    setTimeout(off, 1200);
+    setTimeout(off, 4000);
+})();
+</script>
+<script>
+/* 一次性回填：只有远端图片地址、本地没有缩略图的记录，用本机助手代理取图生成 200px 缩略图。
+   缩略图会随后续云端上传一起走，手机端就不用依赖 Gitee 直链了。 */
+(function () {
+    var FLAG = 'thumb_proxy_backfill_v1';
+    try { if (localStorage.getItem(FLAG) === '1') return; } catch (e) { return; }
+    var failed = false;
+
+    function candidates() {
+        var out = [];
+        var lists = [];
+        try { lists.push(recipeItemsList); } catch (e) {}
+        try { lists.push(wishItems); } catch (e) {}
+        try { lists.push(menuItemsList); } catch (e) {}
+        lists.forEach(function (list) {
+            (list || []).forEach(function (it) {
+                if (!it || it.localThumbnail) return;
+                var src = it.localImage || it.image || it.thumbnail || '';
+                if (/^https?:/i.test(src)) out.push({ item: it, src: src });
+            });
+        });
+        return out;
+    }
+
+    function finish(list) {
+        if (!failed) { try { localStorage.setItem(FLAG, '1'); } catch (e) {} }
+        if (!list.length) return;
+        try { if (typeof saveRecipeItems === 'function') saveRecipeItems(); } catch (e) {}
+        try { if (typeof saveDataToLocal === 'function') saveDataToLocal(); } catch (e) {}
+        try { if (typeof renderRecipeManagement === 'function') renderRecipeManagement(); } catch (e) {}
+        try { if (typeof renderMenuManagement === 'function') renderMenuManagement(); } catch (e) {}
+        try { if (typeof renderWishManagement === 'function') renderWishManagement(); } catch (e) {}
+        console.log('🖼 缩略图回填完成:', list.length, '条');
+    }
+
+    function step(list, i) {
+        if (i >= list.length) return finish(list);
+        var c = list[i];
+        thumbFromRemoteViaProxy(c.src).then(function (t) {
+            if (t) c.item.localThumbnail = t; else failed = true;
+            step(list, i + 1);
+        }, function () { failed = true; step(list, i + 1); });
+    }
+
+    window.addEventListener('load', function () {
+        setTimeout(function () {
+            var list = [];
+            try { list = candidates(); } catch (e) {}
+            if (!list.length) { try { localStorage.setItem(FLAG, '1'); } catch (e) {} return; }
+            step(list, 0);
+        }, 2500);
+    });
 })();
 </script>
 </body>
