@@ -239,10 +239,23 @@ window.imgCacheSrc = function (src) {
         .cal-day.selected { background: #e0e0e0; border-color: #bbb; }
         /* 妈妈 / 汤汤 一起显示时：各自一块极淡同色底（绿=妈妈、黄=汤汤，与左上角爱心一致），不写字、不画框 */
         .pv-group { border-radius: 12px; padding: 10px 14px 12px; margin-bottom: 10px; }
+        /* 计划页：色块右侧留白对齐日历页（餐次列 padding-right 4px + 这里 4px = 8px） */
+        .weekly-table .pv-group { margin-right: 4px; }
         .pv-group.pv-group-mom { background: #f4f8f1; }
         .pv-group.pv-group-baby { background: #fffaf0; }
+        /* 菜谱「统计」弹窗 */
+        .meal-stats-pill { border: none; background: #f5f5f5; color: #777; font-size: 0.68rem; padding: 5px 12px; border-radius: 14px; cursor: pointer; font-family: inherit; line-height: 1.2; }
+        .meal-stats-pill.active { background: #2c5e2a; color: #fff; }
+        .meal-stats-pill.active.is-baby { background: #e8971b; }
+        .meal-stats-row { display: flex; align-items: center; gap: 8px; padding: 8px 2px 8px 1.5rem; border-bottom: 1px solid #f6f6f4; }
+        .meal-stats-name { flex: 1; min-width: 0; font-size: 0.74rem; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .meal-stats-thumb { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: #f3f3f1; display: block; }
+        .meal-stats-cat { flex: 0 0 auto; font-size: 0.58rem; padding: 1px 7px; border-radius: 9px; }
+        .meal-stats-count { flex: 0 0 auto; font-size: 0.72rem; font-weight: 600; color: #2c5e2a; margin-right: 28px; }
+        .meal-stats-count.is-baby { color: #d98613; }
+        .meal-stats-sum { font-size: 0.62rem; color: #aaa; padding: 2px 2px 8px; text-align: center; }
         .pv-group > div:last-child { margin-bottom: 0 !important; }
-        .selected-meal-panel { background: transparent; margin: 0.5rem; padding: 0; border-radius: 8px; font-size: 0.7rem; border: none; }
+        .selected-meal-panel { background: transparent; margin: 0.15rem 0.5rem 0.5rem; padding: 0; border-radius: 8px; font-size: 0.7rem; border: none; }
         .menu-header-row { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; border-bottom: 1px solid #eee; background: #fff; -webkit-backface-visibility: hidden; backface-visibility: hidden; -webkit-transform: translateZ(0); transform: translateZ(0); }
         .menu-title { font-size: 0.95rem; font-weight: 600; color: #444; }
         /* 选择模式顶部中间的「食材 / 菜谱」切换 */
@@ -677,7 +690,6 @@ window.imgCacheSrc = function (src) {
     justify-content: center;
     padding: 0.5rem 0.5rem;
     background: white;
-    border-bottom: 1px solid #eee;
     flex-wrap: nowrap;
 }
 
@@ -1112,6 +1124,14 @@ window.imgCacheSrc = function (src) {
     background: #C9A2D6;
     color: #000;
 }
+
+/* 统计页的分类胶囊：选中色与日历页保持一致 */
+.calendar-filter-cat.active[data-stats-cat="all"] { background: #7ea77e; color: #fff; }
+.calendar-filter-cat.active[data-stats-cat="主食"] { background: #EFC08C; color: #000; }
+.calendar-filter-cat.active[data-stats-cat="蔬菜"] { background: #B7D5B8; color: #000; }
+.calendar-filter-cat.active[data-stats-cat="蛋白质"] { background: #C8DEEF; color: #000; }
+.calendar-filter-cat.active[data-stats-cat="油脂"] { background: #F4D4D3; color: #000; }
+.calendar-filter-cat.active[data-stats-cat="水果"] { background: #C9A2D6; color: #000; }
 
 .meal-food-tag.tag-fruit {
     background: #C9A2D6 !important;
@@ -1935,6 +1955,7 @@ window.sortTriSvg = sortTriSvg;
     <button class="tab-btn" data-view="calendarView">日历</button>
     <button class="tab-btn" data-view="menuView">食材</button>
     <button class="tab-btn" data-view="recipeView">菜谱</button>
+    <button class="tab-btn" data-view="statsView">统计</button>
     <button class="tab-btn" data-view="ingredientView">清单</button>
 </div>
       </div>
@@ -1950,9 +1971,9 @@ window.sortTriSvg = sortTriSvg;
     <div id="listView" class="view-panel active-view">
         <div class="card">
 <div class="list-header" style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.8rem;">
-    <button class="week-nav-btn" id="prevWeekBtn" style="margin: 0; padding: 0 8px; display:inline-flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="currentColor" style="transform: scaleX(-1);"><path d="M12,25a1,1,0,0,1-.71-.29,1,1,0,0,1,0-1.42L18.59,16l-7.3-7.29a1,1,0,1,1,1.42-1.42l8,8a1,1,0,0,1,0,1.42l-8,8A1,1,0,0,1,12,25Z"/></svg></button>
-    <span class="week-range" id="weekRangeDisplay" style="flex: 1; text-align: center;">2026/6/8 (一) - 6/14 (日)</span>
-    <button class="week-nav-btn" id="nextWeekBtn" style="margin: 0; padding: 0 8px; display:inline-flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="M12,25a1,1,0,0,1-.71-.29,1,1,0,0,1,0-1.42L18.59,16l-7.3-7.29a1,1,0,1,1,1.42-1.42l8,8a1,1,0,0,1,0,1.42l-8,8A1,1,0,0,1,12,25Z"/></svg></button>
+    <button class="week-nav-btn" id="prevWeekBtn" style="margin: 0; padding: 0; display:inline-flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="currentColor" style="transform: scaleX(-1);"><path d="M12,25a1,1,0,0,1-.71-.29,1,1,0,0,1,0-1.42L18.59,16l-7.3-7.29a1,1,0,1,1,1.42-1.42l8,8a1,1,0,0,1,0,1.42l-8,8A1,1,0,0,1,12,25Z"/></svg></button>
+    <span class="week-range" id="weekRangeDisplay" style="flex: 1; margin: 0 16px; text-align: center;">2026/6/8 (一) - 6/14 (日)</span>
+    <button class="week-nav-btn" id="nextWeekBtn" style="margin: 0; padding: 0; display:inline-flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="M12,25a1,1,0,0,1-.71-.29,1,1,0,0,1,0-1.42L18.59,16l-7.3-7.29a1,1,0,1,1,1.42-1.42l8,8a1,1,0,0,1,0,1.42l-8,8A1,1,0,0,1,12,25Z"/></svg></button>
 </div>
 <div class="category-filter-bar">
     <span class="filter-cat active" data-cat="all">全</span>
@@ -1995,7 +2016,7 @@ window.sortTriSvg = sortTriSvg;
         <div class="weekdays"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div>
         <div class="calendar-days" id="calendarDaysContainer"></div>
         <!-- 分类筛选栏 - 放在日历下方 -->
-        <div class="calendar-category-filter" style="display: flex; gap: 0.45rem; justify-content: safe center; padding: 0.6rem 1rem; background: white; border-bottom: 1px solid #eee; overflow-x: auto; -webkit-overflow-scrolling: touch;">
+        <div class="calendar-category-filter" style="display: flex; gap: 0.45rem; justify-content: safe center; padding: 0.5rem 1rem 0.25rem; background: white; overflow-x: auto; -webkit-overflow-scrolling: touch;">
             <span class="calendar-filter-cat" data-cal-cat="all">全</span>
             <span class="calendar-filter-cat" data-cal-cat="主食">主食</span>
             <span class="calendar-filter-cat" data-cal-cat="蔬菜">蔬菜</span>
@@ -2342,6 +2363,28 @@ window.sortTriSvg = sortTriSvg;
 
 <!-- 食材清单页面（手动输入版） -->
 <!-- 购物清单页面 -->
+<div id="statsView" class="view-panel">
+    <div class="card">
+        <div class="calendar-header" style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0.8rem;">
+            <button id="statsPrevBtn" style="justify-self: start; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; padding: 0; cursor: pointer; color: #666;"><svg width="16" height="16" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="currentColor" style="transform: scaleX(-1);"><path d="M12,25a1,1,0,0,1-.71-.29,1,1,0,0,1,0-1.42L18.59,16l-7.3-7.29a1,1,0,1,1,1.42-1.42l8,8a1,1,0,0,1,0,1.42l-8,8A1,1,0,0,1,12,25Z"/></svg></button>
+            <div style="display: flex; align-items: center; gap: 5px; justify-content: center;">
+                <h2 id="statsTitle" style="font-size: 0.8rem; font-weight: 500; color: #444; margin: 0; white-space: nowrap; line-height: 1.4;">本周</h2>
+                <button id="statsModeBtn" style="appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; background: #f0f0f0; border: none; border-radius: 9px; height: 18px; padding: 0 9px; font-family: inherit; font-size: 0.66rem; font-weight: 500; color: #666; cursor: pointer; line-height: 19px;">周</button>
+            </div>
+            <button id="statsNextBtn" style="justify-self: end; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; padding: 0; cursor: pointer; color: #666;"><svg width="16" height="16" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="currentColor"><path d="M12,25a1,1,0,0,1-.71-.29,1,1,0,0,1,0-1.42L18.59,16l-7.3-7.29a1,1,0,1,1,1.42-1.42l8,8a1,1,0,0,1,0,1.42l-8,8A1,1,0,0,1,12,25Z"/></svg></button>
+        </div>
+        <div class="calendar-category-filter" style="display: flex; gap: 0.45rem; justify-content: safe center; padding: 0.6rem 1rem; background: white; border-bottom: 1px solid #eee; overflow-x: auto; -webkit-overflow-scrolling: touch;">
+            <span class="calendar-filter-cat active" data-stats-cat="all">全部</span>
+            <span class="calendar-filter-cat" data-stats-cat="主食">主食</span>
+            <span class="calendar-filter-cat" data-stats-cat="蔬菜">蔬菜</span>
+            <span class="calendar-filter-cat" data-stats-cat="蛋白质">蛋白质</span>
+            <span class="calendar-filter-cat" data-stats-cat="油脂">油脂</span>
+            <span class="calendar-filter-cat" data-stats-cat="水果">水果</span>
+            <span class="calendar-filter-cat ingredients-view-btn" data-stats-ingr="1" title="按食材统计：把吃过的菜谱展开成具体食材来计数；再点一下回到按菜统计">食材</span>
+        </div>
+        <div id="statsBody" style="padding: 0.4rem 0.9rem 1.2rem 1.3rem;"></div>
+    </div>
+</div>
 <div id="ingredientView" class="view-panel">
     <div class="card">
         <div class="shop-cols">
@@ -4453,6 +4496,9 @@ function renderCategoryCounts(selector, names) {
         const cat = chip.getAttribute('data-cat') || chip.getAttribute('data-cal-cat');
         // 「食材」是视图切换按钮，不参与分类数量统计
         if (cat === '__ingredients') return;
+        // 统计页自己的胶囊（全部/分类/食材）不挂数量小字
+        if (chip.hasAttribute('data-stats-cat') || chip.hasAttribute('data-stats-ingr')) return;
+        if (chip.closest && chip.closest('#statsView')) return;
         const n = (cat === 'all') ? total : (counts[cat] || 0);
         let num = chip.querySelector('.fc-num');
         if (!num) {
@@ -4543,6 +4589,241 @@ function nextWeek() {
     currentWeekStart.setDate(currentWeekStart.getDate() + 7);
     renderWeeklyList();
 }
+
+// 点中间的日期条：回到本周
+function goToCurrentWeek() {
+    currentWeekStart = getMonday(new Date());
+    renderWeeklyList();
+}
+
+// ===== 统计页：按 周 / 月 统计各分类里每道菜吃了多少次 =====
+window.statsMode = 'week';          // 'week' | 'month'
+window.statsAnchor = new Date();     // 当前查看的周/月锚点
+window.statsCat = 'all';
+window.statsKind = 'dish';           // 'dish' 按菜统计 | 'ingredient' 按食材统计
+// 看谁：跟随左上角的爱心（妈妈 / 汤汤 / 全部）
+function statsCurrentPerson() {
+    const pv = window.currentPersonView;
+    return (pv === 'baby') ? 'baby' : (pv === 'all' ? 'all' : 'mom');
+}
+
+const STATS_CAT_ORDER = ['主食', '蔬菜', '蛋白质', '油脂', '水果', '配菜', '调料', '其他'];
+const STATS_CAT_COLOR = {
+    '主食': '#a9752a', '蔬菜': '#3f7a34', '蛋白质': '#3a6ea8',
+    '油脂': '#8a7a5c', '水果': '#7a56a8', '配菜': '#777', '调料': '#777', '其他': '#999'
+};
+
+function statsWeekStart(anchor) {
+    const d = new Date(anchor || new Date());
+    const dow = d.getDay() || 7;
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - (dow - 1));
+    return d;
+}
+
+function statsDateList() {
+    const out = [];
+    const mode = window.statsMode || 'week';
+    const anchor = window.statsAnchor || new Date();
+    if (mode === 'week') {
+        const start = statsWeekStart(anchor);
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(start);
+            d.setDate(start.getDate() + i);
+            out.push(formatDateYMD(d));
+        }
+    } else {
+        const y = anchor.getFullYear();
+        const m = anchor.getMonth();
+        const last = new Date(y, m + 1, 0).getDate();
+        for (let day = 1; day <= last; day++) out.push(formatDateYMD(new Date(y, m, day)));
+    }
+    return out;
+}
+
+function statsShift(dir) {
+    const anchor = window.statsAnchor || new Date();
+    if ((window.statsMode || 'week') === 'week') {
+        const start = statsWeekStart(anchor);
+        start.setDate(start.getDate() + 7 * dir);
+        window.statsAnchor = start;
+    } else {
+        window.statsAnchor = new Date(anchor.getFullYear(), anchor.getMonth() + dir, 1);
+    }
+    renderStatsView();
+}
+
+// 把一道菜展开成食材名（菜谱取 ingredients 行；本身是食材就原样保留）
+function statsExpandDish(name) {
+    const out = [];
+    const seen = new Set();
+    const item = (typeof findFoodItemGlobal === 'function') ? findFoodItemGlobal(name) : null;
+    let candidates = [];
+    if (item && item.ingredients && String(item.ingredients).trim()) {
+        candidates = String(item.ingredients).split('\n')
+            .map(raw => (typeof cleanIngredientName === 'function') ? cleanIngredientName(raw) : String(raw).trim())
+            .filter(n => n && !/^(食材|材料|调料|配料|做法|作法|步骤)/.test(n));
+    } else {
+        candidates = [name];
+    }
+    candidates.forEach(ing => {
+        const hit = (typeof findFoodItemGlobal === 'function') ? findFoodItemGlobal(ing) : null;
+        const cat = hit ? hit.category : (typeof guessFoodCategory === 'function' ? guessFoodCategory(ing) : '');
+        if (cat === '配菜' || cat === '调料') return;   // 只要食材
+        const key = String(ing).replace(/\s+/g, '');
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        out.push(ing);
+    });
+    return out;
+}
+
+function computeStatsBuckets() {
+    const dates = statsDateList();
+    const person = statsCurrentPerson();
+    const persons = (person === 'all') ? ['mom', 'baby'] : [person];
+    const counts = {};
+    const totalByCat = {};
+    let total = 0;
+    dates.forEach(dateStr => {
+        const dayData = MEAL_DATA[dateStr];
+        if (!dayData) return;
+        persons.forEach(p => {
+            ['breakfast', 'lunch', 'dinner'].forEach(m => {
+                const list = dayData[p + '_' + m];
+                if (!Array.isArray(list)) return;
+                list.forEach(name => {
+                    if (!name) return;
+                    if (window.statsKind === 'ingredient') {
+                        statsExpandDish(name).forEach(ing => {
+                            counts[ing] = (counts[ing] || 0) + 1;
+                            total++;
+                        });
+                    } else {
+                        counts[name] = (counts[name] || 0) + 1;
+                        total++;
+                    }
+                });
+            });
+        });
+    });
+    const groups = {};
+    const kinds = 0;
+    Object.keys(counts).forEach(name => {
+        const item = (typeof findFoodItemGlobal === 'function') ? findFoodItemGlobal(name) : null;
+        let cat = (item && item.category) ? item.category : '';
+        if (!cat && typeof guessFoodCategory === 'function') cat = guessFoodCategory(name) || '';
+        if (!cat) cat = '其他';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push({ name: name, count: counts[name] });
+        totalByCat[cat] = (totalByCat[cat] || 0) + counts[name];
+    });
+    Object.keys(groups).forEach(cat => {
+        groups[cat].sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name, 'zh'));
+    });
+    return { groups: groups, totalByCat: totalByCat, total: total, kinds: Object.keys(counts).length };
+}
+
+function renderStatsView() {
+    const body = document.getElementById('statsBody');
+    if (!body) return;
+    const mode = window.statsMode || 'week';
+    const person = statsCurrentPerson();
+    const catFilter = window.statsCat || 'all';
+    const anchor = window.statsAnchor || new Date();
+
+    // 标题
+    const titleEl = document.getElementById('statsTitle');
+    if (titleEl) {
+        if (mode === 'week') {
+            const start = statsWeekStart(anchor);
+            const end = new Date(start);
+            end.setDate(start.getDate() + 6);
+            const thisMonday = statsWeekStart(new Date());
+            const prefix = (start.getTime() === thisMonday.getTime()) ? '本周 ' : '';
+            titleEl.textContent = `${prefix}${start.getMonth() + 1}/${start.getDate()} - ${end.getMonth() + 1}/${end.getDate()}`;
+        } else {
+            const now = new Date();
+            const prefix = (anchor.getFullYear() === now.getFullYear() && anchor.getMonth() === now.getMonth()) ? '本月 ' : '';
+            titleEl.textContent = `${prefix}${anchor.getFullYear()}年${anchor.getMonth() + 1}月`;
+        }
+    }
+    const modeBtn = document.getElementById('statsModeBtn');
+    if (modeBtn) modeBtn.textContent = (mode === 'week') ? '周' : '月';
+
+    // 胶囊状态
+    document.querySelectorAll('#statsView .calendar-filter-cat').forEach(el => {
+        if (el.hasAttribute('data-stats-ingr')) {
+            el.classList.toggle('active', window.statsKind === 'ingredient');
+            return;
+        }
+        el.classList.toggle('active', el.getAttribute('data-stats-cat') === catFilter);
+    });
+    const data = computeStatsBuckets();
+    const personLabel = person === 'all' ? '妈妈+汤汤' : (person === 'mom' ? '妈妈' : '汤汤');
+    const isBaby = person === 'baby';
+
+    if (!data.total) {
+        body.innerHTML = `<div class="meal-stats-sum">这段时间还没有记录</div>`;
+        return;
+    }
+
+    const kindWord = (window.statsKind === 'ingredient') ? '种食材' : '种菜';
+    let html = `<div class="meal-stats-sum">${data.kinds} ${kindWord}，共 ${data.total} 次</div>`;
+    let shown = 0;
+    STATS_CAT_ORDER.concat(Object.keys(data.groups).filter(c => STATS_CAT_ORDER.indexOf(c) === -1)).forEach(cat => {
+        if (catFilter !== 'all' && cat !== catFilter) return;
+        const rows = data.groups[cat];
+        if (!rows || !rows.length) return;
+        shown++;
+        const color = STATS_CAT_COLOR[cat] || '#999';
+        html += `<div style="margin: 2px 0 10px;">`;
+        html += `<div style="display: flex; align-items: baseline; gap: 6px; padding: 6px 2px 4px;">`
+            + `<span style="font-size: 0.66rem; font-weight: 600; color: ${color};">${escapeHtml(cat)}</span>`
+            + `<span style="font-size: 0.6rem; color: #bbb;">${data.totalByCat[cat] || 0} 次</span>`
+            + `</div>`;
+        rows.forEach(r => {
+            const foodItem = (typeof findFoodItemGlobal === 'function') ? findFoodItemGlobal(r.name) : null;
+            const photo = foodItem ? (foodItem.localThumbnail || foodItem.localImage || foodItem.image || '') : '';
+            const thumbSrc = photo ? ((typeof window.imgCacheSrc === 'function') ? window.imgCacheSrc(photo) : photo) : '';
+            html += `<div class="meal-stats-row">`
+                + (thumbSrc
+                    ? `<img class="meal-stats-thumb" src="${thumbSrc}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';" loading="lazy">`
+                    : '')
+                + `<span class="meal-stats-name">${escapeHtml(r.name)}</span>`
+                + `<span class="meal-stats-count${isBaby ? ' is-baby' : ''}">${r.count}</span>`
+                + `</div>`;
+        });
+        html += `</div>`;
+    });
+    if (!shown) html += `<div class="meal-stats-sum">这个分类下面还没有记录</div>`;
+    body.innerHTML = html;
+}
+
+(function bindStatsView() {
+    const view = document.getElementById('statsView');
+    if (!view) return;
+    const prev = document.getElementById('statsPrevBtn');
+    const next = document.getElementById('statsNextBtn');
+    const modeBtn = document.getElementById('statsModeBtn');
+    if (prev) prev.addEventListener('click', () => statsShift(-1));
+    if (next) next.addEventListener('click', () => statsShift(1));
+    if (modeBtn) modeBtn.addEventListener('click', () => {
+        window.statsMode = (window.statsMode === 'week') ? 'month' : 'week';
+        renderStatsView();
+    });
+    view.querySelectorAll('.calendar-filter-cat').forEach(el => {
+        el.addEventListener('click', () => {
+            if (el.hasAttribute('data-stats-ingr')) {
+                window.statsKind = (window.statsKind === 'ingredient') ? 'dish' : 'ingredient';
+                renderStatsView();
+                return;
+            }
+            window.statsCat = el.getAttribute('data-stats-cat');
+            renderStatsView();
+        });
+    });
+})();
 
 
 
@@ -5814,6 +6095,32 @@ function updateSelectedPanel(dateStr) {
         return '';
     };
     
+    // 同一餐次里按分类分行：主食一行、蔬菜一行、蛋白质一行……
+    const renderCalTagsByCategory = (list) => {
+        if (!list || list.length === 0) {
+            return '';
+        }
+        const groups = {};
+        const cats = [];
+        list.forEach(food => {
+            const item = findFoodItem(food);
+            const cat = (item && item.category) ? item.category : (guessFoodCategory(food) || '其他');
+            if (!groups[cat]) { groups[cat] = []; cats.push(cat); }
+            groups[cat].push(food);
+        });
+        const rank = (c) => { const i = categoryOrder.indexOf(c); return i === -1 ? 999 : i; };
+        cats.sort((a, b) => rank(a) - rank(b));
+        let out = '';
+        cats.forEach(cat => {
+            out += `<div class="cal-cat-row" data-cat="${escapeHtml(cat)}" style="display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center;">`;
+            groups[cat].forEach(food => {
+                out += `<span class="cal-meal-tag ${getTagClass(food)}" data-food="${escapeHtml(food)}" style="display: inline-block; border-radius: 16px; padding: 4px 10px; font-size: 0.7rem; cursor: pointer;">${escapeHtml(food)}</span>`;
+            });
+            out += `</div>`;
+        });
+        return out;
+    };
+
     // 只显示当前查看的人（妈妈 / 汤汤）的餐次
     const pvPanel = (window.currentPersonView === 'baby') ? 'baby' : (window.currentPersonView === 'all' ? 'all' : 'mom');
 
@@ -5828,15 +6135,8 @@ function updateSelectedPanel(dateStr) {
     html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
     html += `<span style="font-size: 0.62rem; font-weight: 400; color: #a0a0a0;">早餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
-    if (sortedMomBreakfast.length > 0) {
-        sortedMomBreakfast.forEach(food => {
-            const tagClass = getTagClass(food);
-            html += `<span class="cal-meal-tag ${tagClass}" data-food="${escapeHtml(food)}" style="display: inline-block; border-radius: 16px; padding: 4px 10px; font-size: 0.7rem; cursor: pointer;">${escapeHtml(food)}</span>`;
-        });
-    } else {
-        html += `<span style="font-size: 0.7rem; color: #ccc;">无记录</span>`;
-    }
+    html += `<div style="padding: 2px 0 8px 0; min-height: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px;">`;
+    html += renderCalTagsByCategory(sortedMomBreakfast);
     html += `</div></div>`;
     
     // 午餐 - 大人
@@ -5848,15 +6148,8 @@ function updateSelectedPanel(dateStr) {
     html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
     html += `<span style="font-size: 0.62rem; font-weight: 400; color: #a0a0a0;">午餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
-    if (sortedMomLunch.length > 0) {
-        sortedMomLunch.forEach(food => {
-            const tagClass = getTagClass(food);
-            html += `<span class="cal-meal-tag ${tagClass}" data-food="${escapeHtml(food)}" style="display: inline-block; border-radius: 16px; padding: 4px 10px; font-size: 0.7rem; cursor: pointer;">${escapeHtml(food)}</span>`;
-        });
-    } else {
-        html += `<span style="font-size: 0.7rem; color: #ccc;">无记录</span>`;
-    }
+    html += `<div style="padding: 2px 0 8px 0; min-height: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px;">`;
+    html += renderCalTagsByCategory(sortedMomLunch);
     html += `</div></div>`;
     
     // 晚餐 - 大人
@@ -5868,15 +6161,8 @@ function updateSelectedPanel(dateStr) {
     html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
     html += `<span style="font-size: 0.62rem; font-weight: 400; color: #a0a0a0;">晚餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
-    if (sortedMomDinner.length > 0) {
-        sortedMomDinner.forEach(food => {
-            const tagClass = getTagClass(food);
-            html += `<span class="cal-meal-tag ${tagClass}" data-food="${escapeHtml(food)}" style="display: inline-block; border-radius: 16px; padding: 4px 10px; font-size: 0.7rem; cursor: pointer;">${escapeHtml(food)}</span>`;
-        });
-    } else {
-        html += `<span style="font-size: 0.7rem; color: #ccc;">无记录</span>`;
-    }
+    html += `<div style="padding: 2px 0 8px 0; min-height: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px;">`;
+    html += renderCalTagsByCategory(sortedMomDinner);
     html += `</div></div>`;
     const __momHtml = html.slice(__momStart);
     html = html.slice(0, __momStart);
@@ -5892,15 +6178,8 @@ function updateSelectedPanel(dateStr) {
     html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
     html += `<span style="font-size: 0.62rem; font-weight: 400; color: #e8971b;">早餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
-    if (sortedBabyBreakfast.length > 0) {
-        sortedBabyBreakfast.forEach(food => {
-            const tagClass = getTagClass(food);
-            html += `<span class="cal-meal-tag ${tagClass}" data-food="${escapeHtml(food)}" style="display: inline-block; border-radius: 16px; padding: 4px 10px; font-size: 0.7rem; cursor: pointer;">${escapeHtml(food)}</span>`;
-        });
-    } else {
-        html += `<span style="font-size: 0.7rem; color: #ccc;">无记录</span>`;
-    }
+    html += `<div style="padding: 2px 0 8px 0; min-height: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px;">`;
+    html += renderCalTagsByCategory(sortedBabyBreakfast);
     html += `</div></div>`;
     
     // 午餐 - 宝宝
@@ -5912,15 +6191,8 @@ function updateSelectedPanel(dateStr) {
     html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
     html += `<span style="font-size: 0.62rem; font-weight: 400; color: #e8971b;">午餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
-    if (sortedBabyLunch.length > 0) {
-        sortedBabyLunch.forEach(food => {
-            const tagClass = getTagClass(food);
-            html += `<span class="cal-meal-tag ${tagClass}" data-food="${escapeHtml(food)}" style="display: inline-block; border-radius: 16px; padding: 4px 10px; font-size: 0.7rem; cursor: pointer;">${escapeHtml(food)}</span>`;
-        });
-    } else {
-        html += `<span style="font-size: 0.7rem; color: #ccc;">无记录</span>`;
-    }
+    html += `<div style="padding: 2px 0 8px 0; min-height: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px;">`;
+    html += renderCalTagsByCategory(sortedBabyLunch);
     html += `</div></div>`;
     
     // 晚餐 - 宝宝
@@ -5932,15 +6204,8 @@ function updateSelectedPanel(dateStr) {
     html += `<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 0 2px 0; background: transparent; border-bottom: none;">`;
     html += `<span style="font-size: 0.62rem; font-weight: 400; color: #e8971b;">晚餐</span>`;
     html += `</div>`;
-    html += `<div style="padding: 2px 0 8px 0; display: flex; flex-wrap: wrap; gap: 6px;">`;
-    if (sortedBabyDinner.length > 0) {
-        sortedBabyDinner.forEach(food => {
-            const tagClass = getTagClass(food);
-            html += `<span class="cal-meal-tag ${tagClass}" data-food="${escapeHtml(food)}" style="display: inline-block; border-radius: 16px; padding: 4px 10px; font-size: 0.7rem; cursor: pointer;">${escapeHtml(food)}</span>`;
-        });
-    } else {
-        html += `<span style="font-size: 0.7rem; color: #ccc;">无记录</span>`;
-    }
+    html += `<div style="padding: 2px 0 8px 0; min-height: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px;">`;
+    html += renderCalTagsByCategory(sortedBabyDinner);
     html += `</div></div>`;
     const __babyHtml = html.slice(__babyStart);
     html = html.slice(0, __babyStart);
@@ -7496,9 +7761,19 @@ function bindCategoryFilters() {
 
             // 已高亮的分类再点一次 = 取消筛选，展开回「全」
             const wasActive = el.classList.contains('active');
-            // 「全」已高亮时再点 = 折叠非今天的日期（只展开今天）；再点恢复展开
-            if (cat === 'all' && wasActive) {
-                planFoldOthers = !planFoldOthers;
+            // 「全」：只要有任何一天处于折叠状态（单独点了日期列，或之前点「全」收起其它天），
+            // 点「全」就一次性全部展开；已经全展开时再点「全」= 只展开今天、收起其它天
+            if (cat === 'all') {
+                const anyFolded = collapsedPlanDates.size > 0 || planFoldOthers;
+                if (wasActive && !anyFolded) {
+                    planFoldOthers = true;
+                } else {
+                    collapsedPlanDates.clear();
+                    planFoldOthers = false;
+                }
+                document.querySelectorAll('#listView .filter-cat:not(.ingredients-view-btn)').forEach(c => c.classList.remove('active'));
+                el.classList.add('active');
+                currentListFilter = 'all';
                 renderWeeklyList();
                 return;
             }
@@ -7606,7 +7881,7 @@ if (searchInput) {
         // 日历分类筛选
 // 日历分类筛选 - 标签样式
 // 日历分类筛选 - 标签样式
-document.querySelectorAll('.calendar-filter-cat').forEach(cat => {
+document.querySelectorAll('#calendarView .calendar-filter-cat').forEach(cat => {
     cat.addEventListener('click', () => {
         const filterCat = cat.getAttribute('data-cal-cat');
 
@@ -7617,7 +7892,7 @@ document.querySelectorAll('.calendar-filter-cat').forEach(cat => {
         } else {
             currentCalendarFilter = filterCat;
             // 只清掉分类胶囊的高亮，「食材」按钮自己的高亮不受影响
-            document.querySelectorAll('.calendar-filter-cat:not(.ingredients-view-btn)').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('#calendarView .calendar-filter-cat:not(.ingredients-view-btn)').forEach(c => c.classList.remove('active'));
             cat.classList.add('active');
         }
 
@@ -8807,6 +9082,8 @@ function switchTab(viewId){
         renderRecipeManagement(); 
     } else if(viewId==='wishView'){ 
         renderWishManagement();
+    } else if(viewId==='statsView'){ 
+        renderStatsView();
     } else if(viewId==='ingredientView'){ 
         renderShoppingList();
     }
@@ -9493,7 +9770,7 @@ async function uploadToGist() {
         alert("⚠️ 请先在设置中填写 Gitee 令牌");
         return;
     }
-    const content = JSON.stringify(await buildSyncDataForTransfer(8 * 1024 * 1024), null, 2);
+    const content = await buildGiteeSyncContent(8 * 1024 * 1024);
     try {
         await giteeWriteData(content);
         alert("✅ 成功上传到 Gitee 仓库！");
@@ -9584,7 +9861,7 @@ async function _silentSyncToGist() {
         isSyncing = false;
     }, 10000);
     
-    const content = JSON.stringify(await buildSyncDataForTransfer(8 * 1024 * 1024), null, 2);
+    const content = await buildGiteeSyncContent(8 * 1024 * 1024);
 
     try {
         await giteeWriteData(content);
@@ -9881,33 +10158,205 @@ function friendlyNetError(e) {
     return msg;
 }
 // 写：contents API，先取 sha 再 PUT 更新（首次用 POST 创建）；Gitee 要求 content 为 base64
-async function giteeWriteData(content) {
+// 并发与重试：自动同步与手动上传可能同时进行，先 GET 到的 sha 会被对方先提交掉，
+// 这时 Gitee 会把它当「新建」处理并返回 400「文件新建失败」（文件其实早就存在）。
+// 解决：写入串行排队 + 每次重试都重新取一次 sha。
+let __giteeWriteQueue = Promise.resolve();
+function giteeWriteData(content) {
+    const task = () => giteeWriteDataOnce(content);
+    __giteeWriteQueue = __giteeWriteQueue.then(task, task);
+    return __giteeWriteQueue;
+}
+async function giteeWriteDataOnce(content) {
     const token = loadGiteeToken();
     if (!token) throw new Error('请先配置 Gitee 令牌');
     const api = 'https://gitee.com/api/v5/repos/' + GITEE_OWNER + '/' + GITEE_REPO + '/contents/' + GITEE_DATA_FILE;
     const b64 = b64Utf8(content);
-    // 先取现有文件 sha
-    let sha = '';
-    try {
-        const gr = await fetch(api + '?access_token=' + encodeURIComponent(token) + '&ref=' + GITEE_BRANCH, { cache: 'no-store' });
-        if (gr.ok) {
-            const gj = await gr.json();
-            if (gj && !Array.isArray(gj) && gj.sha) sha = gj.sha;
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        // 每次都重新取现有文件 sha（重试时尤其重要）
+        let sha = '';
+        try {
+            const gr = await fetch(api + '?access_token=' + encodeURIComponent(token) + '&ref=' + GITEE_BRANCH + '&t=' + Date.now(), { cache: 'no-store' });
+            if (gr.ok) {
+                const gj = await gr.json();
+                if (gj && !Array.isArray(gj) && gj.sha) sha = gj.sha;
+            }
+        } catch (e) { console.warn('取 sha 失败，将按新建处理:', e.message); }
+        const payload = { access_token: token, content: b64, message: 'sync recipe data ' + new Date().toISOString(), branch: GITEE_BRANCH };
+        if (sha) payload.sha = sha;
+        let res = null;
+        try {
+            res = await fetch(api, {
+                method: sha ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+        } catch (e) {
+            lastErr = new Error('上传请求没发出去：' + friendlyNetError(e));
         }
-    } catch (e) { console.warn('取 sha 失败，将按新建处理:', e.message); }
-    const payload = { access_token: token, content: b64, message: 'sync recipe data ' + new Date().toISOString(), branch: GITEE_BRANCH };
-    if (sha) payload.sha = sha;
-    const res = await fetch(api, {
-        method: sha ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-    if (!res.ok) {
-        let detail = '';
-        try { detail = (await res.text()).substring(0, 150); } catch (e) {}
-        throw new Error('上传失败: ' + res.status + ' ' + detail);
+        if (res) {
+            if (res.ok) return;
+            let detail = '';
+            try { detail = (await res.text()).substring(0, 150); } catch (e) {}
+            lastErr = new Error('上传失败: ' + res.status + ' ' + detail);
+            // 400/409/422 多半是版本号（sha）过期：重取 sha 再来一次
+            if (!(res.status === 400 || res.status === 409 || res.status === 422)) throw lastErr;
+            console.warn('⚠️ 第 ' + attempt + ' 次上传被拒（' + res.status + '），刷新版本号后重试');
+        }
+        if (attempt < 3) await new Promise(r => setTimeout(r, 400 + attempt * 600));
     }
+    throw lastErr || new Error('上传失败');
 }
+// ===== 云同步瘦身：把内嵌的 base64 图片转存到仓库 images/，数据里只留直链 =====
+// 说明：本地图片存在 IndexedDB（条目里是 idb: 引用），备份打包时会还原成 data URL；
+// 直接把几 MB 的 base64 塞进 recipe_data.json 会让文件越来越大、上传越来越慢。
+// 这里在写云端之前把 data URL 换成 images/ 的直链，已转过的按内容指纹走本地缓存，不重复上传。
+const IMG_URL_CACHE_KEY = STORAGE_PREFIX + 'img_url_cache';
+function imgUrlCacheLoad() {
+    try { return JSON.parse(localStorage.getItem(IMG_URL_CACHE_KEY) || '{}'); } catch (e) { return {}; }
+}
+function imgUrlCacheSave(cache) {
+    try { localStorage.setItem(IMG_URL_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+}
+function imgDataUrlHash(s) {
+    let h1 = 5381, h2 = 52711;
+    for (let i = 0; i < s.length; i += 3) {
+        const c = s.charCodeAt(i);
+        h1 = ((h1 * 33) ^ c) >>> 0;
+        h2 = ((h2 * 31) + c) >>> 0;
+    }
+    return s.length + '-' + h1.toString(36) + '-' + h2.toString(36);
+}
+function __imgLoad(src) {
+    return new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error('图片解码失败'));
+        im.src = src;
+    });
+}
+// 兜底：Gitee 不接受新建文件时，把图压小后继续内嵌，别让数据文件爆炸
+async function shrinkDataUrl(dataUrl, maxSide, quality) {
+    try {
+        const im = await __imgLoad(dataUrl);
+        const w0 = im.naturalWidth || im.width || 0;
+        const h0 = im.naturalHeight || im.height || 0;
+        const side = Math.max(w0, h0);
+        if (!side) return dataUrl;
+        const scale = Math.min(1, maxSide / side);
+        if (scale >= 1 && dataUrl.length < 100000) return dataUrl;    // 本来就不大，不动它
+        const w = Math.max(1, Math.round(w0 * scale));
+        const h = Math.max(1, Math.round(h0 * scale));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        if (!ctx) return dataUrl;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);            // 透明底转白，避免 JPEG 变黑块
+        ctx.drawImage(im, 0, 0, w, h);
+        const out = cv.toDataURL('image/jpeg', quality);
+        return (out && out.length < dataUrl.length) ? out : dataUrl;
+    } catch (e) { return dataUrl; }
+}
+async function dataUrlToRepoImage(dataUrl, cache) {
+    const key = imgDataUrlHash(dataUrl);
+    if (cache[key]) return cache[key];
+    const resp = await fetch(dataUrl);
+    const blob = await resp.blob();
+    let ext = String(blob.type || 'image/jpeg').split('/')[1] || 'jpg';
+    ext = ext.toLowerCase();
+    if (ext === 'jpeg') ext = 'jpg';
+    if (!/^[a-z0-9]+$/.test(ext)) ext = 'jpg';
+    const file = new File([blob], 'img.' + ext, { type: blob.type || 'image/jpeg' });
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        // 另一轮同步可能已经传过同一张图，先看缓存
+        const again = imgUrlCacheLoad();
+        if (again[key]) return again[key];
+        try {
+            const url = await uploadImageToGitHub(file);
+            cache[key] = url;
+            imgUrlCacheSave(cache);
+            return url;
+        } catch (e) {
+            lastErr = e;
+            const msg = String((e && e.message) || '');
+            if (!/HTTP 40[09]/.test(msg)) throw e;      // 令牌/网络问题，重试无意义
+            console.warn('⚠️ 第 ' + attempt + ' 次图片上传失败，稍后重试：' + msg);
+            await new Promise(r => setTimeout(r, 500 * attempt + Math.random() * 300));
+        }
+    }
+    throw lastErr || new Error('图片上传失败');
+}
+let __slimQueue = Promise.resolve();
+function slimSyncDataImages(obj) {
+    const task = () => slimSyncDataImagesOnce(obj);
+    __slimQueue = __slimQueue.then(task, task);
+    return __slimQueue;
+}
+async function slimSyncDataImagesOnce(obj) {
+    const cache = imgUrlCacheLoad();
+    const state = { converted: 0, failed: 0, shrunk: 0, blocked: false };
+    let createFailStreak = 0;
+    const MAX_PER_RUN = 40;              // 一次同步最多转外链 40 张，剩下的下次接着做
+    const handle = async (holder, key, isThumb) => {
+        const v = holder[key];
+        if (typeof v !== 'string' || v.indexOf('data:image/') !== 0) return;
+        if (v.length < 2048) return;                       // 极小的图标留着，不值一次提交
+        if (!state.blocked && state.converted < MAX_PER_RUN) {
+            try {
+                holder[key] = await dataUrlToRepoImage(v, cache);
+                state.converted++;
+                createFailStreak = 0;
+                await new Promise(r => setTimeout(r, 120));
+                return;
+            } catch (e) {
+                state.failed++;
+                createFailStreak++;
+                console.warn('图片转外链失败(' + key + ')：' + (e && e.message));
+                if (createFailStreak >= 2) {
+                    state.blocked = true;
+                    console.warn('⚠️ Gitee 暂不接受新建文件，本次同步改为「压缩后内嵌」继续（数据仍会正常上传）');
+                }
+            }
+        }
+        // 兜底：压缩内嵌（缩略图 360px、大图 1080px），远比原图小，也不会因新建文件被拒
+        const shrunk = await shrinkDataUrl(v, isThumb ? 360 : 1080, isThumb ? 0.7 : 0.72);
+        if (shrunk !== v) { holder[key] = shrunk; state.shrunk++; }
+    };
+    const lists = [];
+    ['menuItems', 'recipeItems', 'wishItems'].forEach(k => { if (Array.isArray(obj[k])) lists.push(obj[k]); });
+    for (const list of lists) {
+        for (const item of list) {
+            if (!item || typeof item !== 'object') continue;
+            await handle(item, 'localThumbnail', true);
+            await handle(item, 'localImage', false);
+            await handle(item, 'image', false);
+            if (Array.isArray(item.methodImages)) {
+                for (let k = 0; k < item.methodImages.length; k++) {
+                    const wrap = { v: item.methodImages[k] };
+                    await handle(wrap, 'v', false);
+                    item.methodImages[k] = wrap.v;
+                }
+            }
+        }
+    }
+    if (state.converted || state.shrunk || state.failed) {
+        console.log('☁️ 同步瘦身：外链 ' + state.converted + ' 张，压缩内嵌 ' + state.shrunk + ' 张'
+            + (state.failed ? '，外链失败 ' + state.failed + ' 张' : ''));
+    }
+    return { converted: state.converted, failed: state.failed, shrunk: state.shrunk };
+}
+
+// 云端同步统一出口：打包 → 图片外链化 → JSON 字符串
+async function buildGiteeSyncContent(maxBytes) {
+    const data = await buildSyncDataForTransfer(maxBytes || (8 * 1024 * 1024));
+    try { await slimSyncDataImages(data); } catch (e) { console.warn('瘦身失败，按原样上传:', e && e.message); }
+    const content = JSON.stringify(data, null, 2);
+    console.log('📦 待上传数据: ' + (content.length / 1024).toFixed(1) + ' KB');
+    return content;
+}
+
 // 上传图片到 Gitee 仓库，返回可直接 <img src> 加载的 raw 直链
 // （跟文字数据同一个仓库 cook-diary、同一个 Gitee 令牌；公开仓库 raw 直链免鉴权可显示）
 async function uploadImageToGitHub(file) {
@@ -10047,6 +10496,7 @@ async function uploadToGistWithSpin() {
     
     // 导出完整数据（所有业务数据统一由 buildSyncData 打包，避免遗漏；图片引用会还原成 data URL）
     const exportData = await buildSyncDataForTransfer(8 * 1024 * 1024);
+    await slimSyncDataImages(exportData);
     const content = JSON.stringify(exportData, null, 2);
     console.log(`📦 [手动上传] 数据大小: ${(content.length / 1024).toFixed(1)} KB，含菜谱 ${(exportData.recipeItems || []).length} 道`);
     
@@ -11348,6 +11798,14 @@ if (syncDownloadCloud) {
     document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-view'))));
     document.getElementById('prevWeekBtn')?.addEventListener('click', prevWeek);
 document.getElementById('nextWeekBtn')?.addEventListener('click', nextWeek);
+// 点中间的日期胶囊 = 回到本周
+(function () {
+    const weekRangeEl = document.getElementById('weekRangeDisplay');
+    if (!weekRangeEl) return;
+    weekRangeEl.style.cursor = 'pointer';
+    weekRangeEl.title = '点击回到本周';
+    weekRangeEl.addEventListener('click', goToCurrentWeek);
+})();
 
 initIngredientModal();
 initAutoResizeTextareas();
@@ -12388,6 +12846,7 @@ function renderMethodImagesEditable() {
     try { if (typeof renderRecipeManagement === 'function') renderRecipeManagement(); } catch (e) { console.warn(e); }
     try { if (typeof renderWeeklyList === 'function') renderWeeklyList(); } catch (e) { console.warn(e); }
     try { if (typeof renderCalendar === 'function') renderCalendar(); } catch (e) { console.warn(e); }
+    try { if (typeof renderStatsView === 'function') renderStatsView(); } catch (e) { console.warn(e); }
     try {
       var sel = document.querySelector('#calendarDaysContainer .cal-day.selected');
       var d = (sel && sel.dataset && sel.dataset.date) || window.__lastSelectedDate;
