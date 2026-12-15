@@ -1623,6 +1623,25 @@ textarea.auto-height {
     font-family: inherit;
     line-height: 1.4;
 }
+/* 备注：固定一行文字高度（20px 行高 + 上下 6px 内边距 + 1px 边框），内容多了框内滚动，不再自动撑高 */
+.form-group textarea.single-line-textarea {
+    width: 100%;
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    background: #fff;
+    font-size: 0.8rem;
+    line-height: 20px;
+    font-family: inherit;
+    box-sizing: border-box;
+    resize: none !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+    white-space: pre-wrap;
+}
 
 /* ===== 菜谱页：版式与 #menuView 完全一致（独立数据） ===== */
 #recipeView .menu-layout { display: flex; align-items: stretch; min-height: calc(100vh - 150px); }
@@ -2464,7 +2483,7 @@ window.sortTriSvg = sortTriSvg;
 <!-- 备注 -->
 <div class="form-group" id="editGroupNote">
     <label style="font-weight:500;">备注</label>
-    <textarea id="editRecipeNote" class="auto-height-textarea" placeholder="备注（可选）..."></textarea>
+    <textarea id="editRecipeNote" class="single-line-textarea" rows="1"></textarea>
 </div>
 
 <!-- 做法图片 -->
@@ -3220,6 +3239,22 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
         finalImageUrl = finalThumbnail;
     }
 
+    // 图片改存 IndexedDB：条目里只留 "idb:xxx" 短引用，localStorage 不再被 base64 撑爆
+    if (typeof window.imgRefPut === 'function') {
+        try {
+            const sameAsThumb = (finalImageUrl && finalImageUrl === finalThumbnail);
+            if (/^data:/i.test(finalImageUrl)) {
+                const ref = await window.imgRefPut(finalImageUrl, 'image');
+                if (ref && ref.indexOf('idb:') === 0) finalImageUrl = ref;
+            }
+            if (sameAsThumb) finalThumbnail = finalImageUrl;
+            else if (/^data:/i.test(finalThumbnail)) {
+                const ref2 = await window.imgRefPut(finalThumbnail, 'thumb');
+                if (ref2 && ref2.indexOf('idb:') === 0) finalThumbnail = ref2;
+            }
+        } catch (e) { console.warn('图片入库失败，继续内嵌 base64', e); }
+    }
+
     // 缩略图绝不阻塞保存：没换图时沿用原缩略图；换图但没缩略图时先用原图兜底，
     // 让保存瞬间完成。真正的缩略图放到后台异步补生成，不占用用户点击保存的时间。
     if (finalImageUrl && !finalThumbnail) {
@@ -3228,13 +3263,21 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
             setTimeout(async function () {
                 if (typeof makeThumbFromSrc !== 'function') return;
                 let t = '';
-                try { t = await makeThumbFromSrc(url, 200); } catch (e) {}
+                let src = url;
+                if (typeof src === 'string' && src.indexOf('idb:') === 0 && typeof window.imgRefDataUrl === 'function') {
+                    src = await window.imgRefDataUrl(src.slice(4));   // 引用取回真实数据再缩图
+                }
+                try { t = src ? await makeThumbFromSrc(src, 200) : ''; } catch (e) {}
                 if (!t && /^https?:/i.test(url) && typeof thumbFromRemoteViaProxy === 'function') {
                     try { t = await thumbFromRemoteViaProxy(url); } catch (e) {}
                 }
                 // 生成成功后，找到刚保存的这条把缩略图补回去并轻持久化（不影响当前交互）
                 if (t) {
                     try {
+                        if (typeof window.imgRefPut === 'function') {
+                            const ref = await window.imgRefPut(t, 'thumb');
+                            if (ref && ref.indexOf('idb:') === 0) t = ref;
+                        }
                         const all = [].concat(menuItemsList || [], recipeItemsList || [], wishItems || []);
                         const hit = all.find(x => x && x.localImage === url && (!x.localThumbnail || x.localThumbnail === url));
                         if (hit) { hit.localThumbnail = t; saveDataToLocal(); }
@@ -7661,7 +7704,7 @@ async function addNotePhotos(files) {
     }
     renderNotePhotos();
 }
-function saveCookNote() {
+async function saveCookNote() {
     if (!currentDetailRecipeId) return;
     const target = (currentDetailTarget === 'recipe') ? 'recipe' : 'menu';
     const list = target === 'recipe' ? recipeItemsList : menuItemsList;
@@ -7676,7 +7719,16 @@ function saveCookNote() {
         return;
     }
     recipe.notes = recipe.notes || [];
-    recipe.notes.push({ id: 'n' + Date.now(), date: date, rating: noteRating, text: text, photos: noteDraftPhotos.slice() });
+    // 笔记照片同样进图片库，只留引用，避免把本地存储撑爆
+    let notePhotos = noteDraftPhotos.slice();
+    if (typeof window.imgRefPut === 'function') {
+        try {
+            notePhotos = await Promise.all(notePhotos.map(function (u) {
+                return (/^data:/i.test(u) || /^blob:/i.test(u)) ? window.imgRefPut(u, 'note') : Promise.resolve(u);
+            }));
+        } catch (e) { console.warn('笔记照片入库失败，继续内嵌', e); }
+    }
+    recipe.notes.push({ id: 'n' + Date.now(), date: date, rating: noteRating, text: text, photos: notePhotos });
     recipe.timesUsed = (Number(recipe.timesUsed) || 0) + 1;
     if (recipe.lastCook !== undefined) recipe.lastCook = date;
     if (target === 'recipe') { saveRecipeItems(); renderRecipeManagement(); }
@@ -7836,7 +7888,10 @@ function srcToImageFile(src) {
             return r.blob();
         });
     }
+    const IS_LOCAL_PAGE = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname)
+        || location.protocol === 'file:';
     function byProxy() {
+        if (!IS_LOCAL_PAGE) return Promise.reject(new Error('非本机页面，跳过本地代理'));
         return byFetch(IMG_PROXY_BASE + encodeURIComponent(src));
     }
     // 第三方中转：会带 CORS 头，Gitee 这类不带 Access-Control-Allow-Origin 的图也能取到像素
@@ -8386,7 +8441,6 @@ function openWishEdit(recipeName) {
         const ingredientsTa = document.getElementById('editRecipeIngredients');
         const seasoningTa = document.getElementById('editRecipeSeasoning');
         const methodTa = document.getElementById('editRecipeMethod');
-        const noteTa = document.getElementById('editRecipeNote');
         
         if (ingredientsTa) {
             ingredientsTa.style.height = 'auto';
@@ -8400,10 +8454,9 @@ function openWishEdit(recipeName) {
             methodTa.style.height = 'auto';
             methodTa.style.height = methodTa.scrollHeight + 'px';
         }
-        if (noteTa) {
-            noteTa.style.height = 'auto';
-            noteTa.style.height = noteTa.scrollHeight + 'px';
-        }
+        // 备注框固定一行高，这里不再撑高
+        const noteTa = document.getElementById('editRecipeNote');
+        if (noteTa) noteTa.style.height = '34px';
     }, 50);  // 延迟50毫秒，等DOM完全渲染
 
     document.getElementById('recipeEditModalV2').style.display = 'flex';
@@ -8599,9 +8652,16 @@ function loadDataFromLocal() {
 
 // 导出数据为 JSON 文件
 // 导出数据为 JSON 文件
-function exportToJSON() {
-    // 与云端同步共用同一份完整数据，确保本地备份也不遗漏
-    const exportObj = buildSyncData();
+async function exportToJSON() {
+    // 与云端同步共用同一份完整数据，确保本地备份也不遗漏。
+    // 图片现在存在 IndexedDB（条目只留 idb: 引用），导出前先换回 data URL，
+    // 保证这份备份拿到别的设备/浏览器也能看到图。
+    let exportObj;
+    try {
+        exportObj = (typeof window.buildSyncDataForTransfer === 'function')
+            ? await window.buildSyncDataForTransfer(40 * 1024 * 1024)
+            : buildSyncData();
+    } catch (e) { exportObj = buildSyncData(); }
     exportObj.pageId = PAGE_ID;
     const dataStr = JSON.stringify(exportObj, null, 2);
     const blob = new Blob([dataStr], {type: "application/json"});
@@ -8712,6 +8772,8 @@ function applySyncData(imported) {
     // 菜谱页独立库
     if (typeof restoreRecipeItemsFromCloud === 'function') restoreRecipeItemsFromCloud(imported);
     if (typeof recalculateAllUsageCounts === 'function') recalculateAllUsageCounts();
+    // 恢复回来的图是 base64：立刻搬进图片库，别让它把 localStorage 撑爆
+    try { if (typeof window.imgRefMigrate === 'function') setTimeout(window.imgRefMigrate, 0); } catch (e) {}
 }
 
 // 上传到云端（兼容旧函数名）
@@ -8720,12 +8782,12 @@ async function uploadToGist() {
         alert("⚠️ 请先在设置中填写 Gitee 令牌");
         return;
     }
-    const content = JSON.stringify(buildSyncData(), null, 2);
+    const content = JSON.stringify(await buildSyncDataForTransfer(8 * 1024 * 1024), null, 2);
     try {
         await giteeWriteData(content);
         alert("✅ 成功上传到 Gitee 仓库！");
     } catch(e) {
-        alert("❌ 上传失败: " + e.message);
+        alert("❌ 上传失败: " + friendlyNetError(e));
     }
 }
 
@@ -8750,7 +8812,7 @@ async function restoreFromGist() {
         if (typeof renderRecipeManagement === 'function') renderRecipeManagement();
         alert("✅ 从 Gist 恢复成功！");
     } catch(e) {
-        alert("恢复失败: " + e.message);
+        alert("恢复失败: " + friendlyNetError(e));
     }
 }
 
@@ -8790,6 +8852,10 @@ async function _silentSyncToGist() {
         console.log('⚠️ 已有同步进行中，跳过');
         return false;
     }
+    if (navigator.onLine === false) {
+        console.log('⚠️ 当前离线，跳过这次自动同步');
+        return false;
+    }
     
     console.log('🔍 [静默同步] 开始');
     if (!isGiteeConfigured()) {
@@ -8807,7 +8873,7 @@ async function _silentSyncToGist() {
         isSyncing = false;
     }, 10000);
     
-    const content = JSON.stringify(buildSyncData(), null, 2);
+    const content = JSON.stringify(await buildSyncDataForTransfer(8 * 1024 * 1024), null, 2);
 
     try {
         await giteeWriteData(content);
@@ -9095,6 +9161,14 @@ async function giteeReadData() {
     if (!gj || !gj.content) throw new Error('云端数据为空（仓库里没有 recipe_data.json）');
     return utf8FromB64(gj.content);
 }
+// 浏览器底层网络错误（Safari 的 "Load failed"、Chrome 的 "Failed to fetch"）翻成人话
+function friendlyNetError(e) {
+    const msg = String((e && e.message) || e || '');
+    if (/load failed|failed to fetch|networkerror|network error|network request failed|fetch failed/i.test(msg)) {
+        return '网络请求没成功（断网、切到后台被系统中断，或云端仓库访问不通），连上网络后重试一次即可';
+    }
+    return msg;
+}
 // 写：contents API，先取 sha 再 PUT 更新（首次用 POST 创建）；Gitee 要求 content 为 base64
 async function giteeWriteData(content) {
     const token = loadGiteeToken();
@@ -9260,8 +9334,8 @@ async function uploadToGistWithSpin() {
     startUploadSpin();
     showSyncToast('☁️ 正在上传...', false);
     
-    // 导出完整数据（所有业务数据统一由 buildSyncData 打包，避免遗漏）
-    const exportData = buildSyncData();
+    // 导出完整数据（所有业务数据统一由 buildSyncData 打包，避免遗漏；图片引用会还原成 data URL）
+    const exportData = await buildSyncDataForTransfer(8 * 1024 * 1024);
     const content = JSON.stringify(exportData, null, 2);
     console.log(`📦 [手动上传] 数据大小: ${(content.length / 1024).toFixed(1)} KB，含菜谱 ${(exportData.recipeItems || []).length} 道`);
     
@@ -9273,8 +9347,8 @@ async function uploadToGistWithSpin() {
         alert('✅ 上传成功！数据已保存到 Gitee 仓库');
     } catch(e) {
         console.error('❌ [手动上传] 网络错误:', e.message);
-        showSyncToast('❌ 网络错误: ' + e.message, true);
-        alert('❌ 网络错误: ' + e.message);
+        showSyncToast('❌ 网络错误: ' + friendlyNetError(e), true);
+        alert('❌ 网络错误: ' + friendlyNetError(e));
     } finally {
         console.log('🏁 [手动上传] 完成，停止旋转');
         stopUploadSpin();
@@ -9365,8 +9439,8 @@ async function restoreFromGistWithSpin() {
         
     } catch(e) {
         console.error('❌ [手动恢复] 失败:', e.message);
-        showSyncToast('❌ 恢复失败: ' + e.message, true);
-        alert('❌ 恢复失败: ' + e.message);
+        showSyncToast('❌ 恢复失败: ' + friendlyNetError(e), true);
+        alert('❌ 恢复失败: ' + friendlyNetError(e));
     } finally {
         console.log('🏁 [手动恢复] 完成，停止旋转');
         stopDownloadSpin();
@@ -10356,7 +10430,8 @@ function closeImagePreview() {
 
 // 初始化所有自动调整的textarea
 function initAutoResizeTextareas() {
-    const textareas = ['editRecipeIngredients', 'editRecipeSeasoning', 'editRecipeMethod', 'editRecipeNote'];
+    // 备注框是固定一行高，不参与自动长高
+    const textareas = ['editRecipeIngredients', 'editRecipeSeasoning', 'editRecipeMethod'];
     textareas.forEach(id => {
         const ta = document.getElementById(id);
         if (ta) {
@@ -10652,7 +10727,7 @@ document.getElementById('settingsDownloadBtn')?.addEventListener('click', () => 
     settingsModal.style.display = 'none';
     restoreFromGistWithSpin();
 });
-document.getElementById('exportDataBtn')?.addEventListener('click', () => { settingsModal.style.display = 'none'; exportToJSON(); });
+document.getElementById('exportDataBtn')?.addEventListener('click', () => { settingsModal.style.display = 'none'; exportToJSON().catch(function (e) { console.warn('导出失败', e); alert('导出失败：' + (e && e.message ? e.message : e)); }); });
 document.getElementById('importDataBtn')?.addEventListener('click', () => {
     settingsModal.style.display = 'none';
     const input = document.createElement('input');
@@ -11057,6 +11132,12 @@ function renderMethodImagesEditable() {
   var STORE = 'images';
   var LS_PREFIX = 'imgcache:';
   var PROXY = 'http://127.0.0.1:17890/img?url=';
+  // 页面不在本机（GitHub Pages / 手机打开线上地址）时，127.0.0.1 这个本地助手根本不存在；
+  // 而且 https 页面去请求 http 地址会被浏览器按「混合内容」直接拦掉，
+  // Safari/iOS 抛出来的错误就叫 "Load failed"，Chrome 叫 "Failed to fetch"。
+  // 所以非本机一律跳过这一级代理，别再制造一条注定失败的请求。
+  var IS_LOCAL_PAGE = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname)
+    || location.protocol === 'file:';
   var MAX_SIDE = 1100;          // 缓存图最长边（显示最大也就 400px 左右，留余量）
   var SMALL_KEEP = 140 * 1024;  // 小于这个体积原样保存，不重压
   var CONCURRENCY = 4;
@@ -11211,6 +11292,7 @@ function renderMethodImagesEditable() {
       return fetchBlob(src).catch(function () { return fetchViaRelay(src); });
     }
     return fetchBlob(src).catch(function (e1) {
+      if (!IS_LOCAL_PAGE) return fetchViaRelay(src);   // 非本机没有本地代理，直接走中转
       return fetch(PROXY + encodeURIComponent(src), { cache: 'force-cache' }).then(function (r) {
         if (!r.ok) throw new Error('代理 HTTP ' + r.status);
         return r.blob();
@@ -12060,6 +12142,474 @@ function renderMethodImagesEditable() {
             step(list, 0);
         }, 2500);
     });
+})();
+</script>
+<style>
+/* 图片引用（idb:xxx）还没解析成图片时先藏住，避免闪一下"碎图"图标 */
+img[src^="idb:"] { visibility: hidden; }
+</style>
+<script>
+/* ===== 图片库：图片存进 IndexedDB，localStorage 只留短引用 =====
+   背景：localStorage 只有 ~5MB，图片 base64 一多就写爆（保存失败 / 数据存不下）。
+   做法：
+   - 新图/缩略图/笔记照片写进 IndexedDB，条目里只存 "idb:<key>"（几十字节）
+   - 显示时 <img src="idb:xxx"> 由下面的观察器换成 blob URL
+   - 老数据里的 base64 图自动搬进 IndexedDB（升级一次，不必手动处理）
+   - 容量超过 300MB 自动清掉「没被引用」的最旧文件；并申请持久化存储
+   - 导出 / 云同步时把引用换回 data URL，保证备份到别的设备还能看到图
+   任何一步失败都自动退回「内嵌 base64」的老行为，不会把数据弄丢。 */
+(function () {
+  var DB_NAME = 'cook_diary_files_v1';
+  var STORE = 'files';
+  var PREFIX = 'idb:';
+  var LIMIT = 300 * 1024 * 1024;                     // 图片库上限 300MB
+  var PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  var dbPromise = null;
+  var idbDead = false;          // 浏览器禁用了 IndexedDB（比如 file:// 直接双击打开）
+  var objURLs = new Map();      // key -> blob URL（显示用）
+  var loading = new Map();      // key -> Promise<blobURL>
+  var putCount = 0;
+
+  // 竞速超时：浏览器把 IndexedDB 禁掉时，open() 可能永远不回调，绝不能干等
+  function withTimeout(p, ms, fallback) {
+    return Promise.race([p, new Promise(function (resolve) {
+      setTimeout(function () { resolve(fallback); }, ms);
+    })]);
+  }
+
+  function openDB() {
+    if (dbPromise) return dbPromise;
+    var raw = new Promise(function (resolve) {
+      try {
+        if (!window.indexedDB) return resolve(null);
+        var req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+        req.onblocked = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+    // file:// 双击打开时浏览器不给 IndexedDB：1.5 秒拿不到就当不可用，
+    // 退回「图片内嵌 base64」的老做法，保存绝不因此卡住。
+    dbPromise = withTimeout(raw, 1500, null).then(function (db) {
+      if (!db) idbDead = true;
+      return db;
+    });
+    return dbPromise;
+  }
+
+  function store(mode) {
+    if (idbDead) return Promise.reject(new Error('IndexedDB 不可用'));
+    return openDB().then(function (db) {
+      if (!db) throw new Error('IndexedDB 不可用');
+      return db.transaction(STORE, mode).objectStore(STORE);
+    });
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    var s = String(dataUrl);
+    var comma = s.indexOf(',');
+    var meta = comma > -1 ? s.slice(0, comma) : '';
+    var mime = (meta.match(/data:([^;,]+)/) || [])[1] || 'image/jpeg';
+    var body = comma > -1 ? s.slice(comma + 1) : '';
+    var bin;
+    if (/;base64/i.test(meta)) {
+      var raw = atob(body);
+      var arr = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+      bin = arr;
+    } else {
+      bin = new TextEncoder().encode(decodeURIComponent(body));
+    }
+    return new Blob([bin], { type: mime });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve) {
+      try {
+        var r = new FileReader();
+        r.onload = function (e) { resolve(String((e.target && e.target.result) || '')); };
+        r.onerror = function () { resolve(''); };
+        r.readAsDataURL(blob);
+      } catch (e) { resolve(''); }
+    });
+  }
+
+  function newKey() {
+    return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  /* ---------- 写入：data URL / blob URL / Blob -> "idb:key" ---------- */
+  function imgRefPut(data, kind) {
+    return Promise.resolve().then(function () {
+      if (!data) return '';
+      if (typeof data === 'string' && data.indexOf(PREFIX) === 0) return data;   // 已经是引用
+      if (idbDead) return data;                                                 // 图片库不可用，退回内嵌
+      var toBlob;
+      if (typeof data === 'string') {
+        if (data.indexOf('data:') === 0) toBlob = Promise.resolve(dataUrlToBlob(data));
+        else if (data.indexOf('blob:') === 0) toBlob = fetch(data).then(function (r) { return r.blob(); });
+        else return data;                                                        // 远端 http 地址原样保留
+      } else {
+        toBlob = Promise.resolve(data);
+      }
+      return toBlob.then(function (blob) {
+        if (!blob || !blob.size) return (typeof data === 'string') ? data : '';
+        var key = newKey();
+        var write = store('readwrite').then(function (st) {
+          return new Promise(function (resolve, reject) {
+            var r = st.put({ blob: blob, ts: Date.now(), size: blob.size, kind: kind || 'image' }, key);
+            r.onsuccess = function () { resolve(true); };
+            r.onerror = function () { reject(r.error || new Error('写入失败')); };
+          });
+        });
+        // 写库最多等 3 秒：慢/失败都不影响保存，直接退回内嵌 base64
+        return withTimeout(write, 3000, 'TIMEOUT').then(function (ok) {
+          if (ok !== true) return data;
+          try { objURLs.set(key, URL.createObjectURL(blob)); } catch (e) {}
+          putCount++;
+          if (putCount % 10 === 0) cleanup();
+          return PREFIX + key;
+        });
+      });
+    }).catch(function (e) {
+      console.warn('图片存入 IndexedDB 失败，继续内嵌 base64:', e && e.message);
+      return (typeof data === 'string') ? data : '';
+    });
+  }
+
+  /* ---------- 读取 ---------- */
+  function loadObjUrl(key) {
+    if (objURLs.has(key)) return Promise.resolve(objURLs.get(key));
+    if (idbDead) return Promise.resolve('');
+    if (loading.has(key)) return loading.get(key);
+    var p = store('readonly').then(function (st) {
+      return new Promise(function (resolve) {
+        var r = st.get(key);
+        r.onsuccess = function () { resolve(r.result || null); };
+        r.onerror = function () { resolve(null); };
+      });
+    }).then(function (rec) {
+      loading.delete(key);
+      if (!rec || !rec.blob) return '';
+      var u = '';
+      try { u = URL.createObjectURL(rec.blob); } catch (e) {}
+      if (u) objURLs.set(key, u);
+      return u;
+    }).catch(function () { loading.delete(key); return ''; });
+    loading.set(key, p);
+    return p;
+  }
+
+  function imgRefDataUrl(key) {
+    if (!key || idbDead) return Promise.resolve('');
+    return store('readonly').then(function (st) {
+      return new Promise(function (resolve) {
+        var r = st.get(key);
+        r.onsuccess = function () { resolve(r.result || null); };
+        r.onerror = function () { resolve(null); };
+      });
+    }).then(function (rec) {
+      if (!rec || !rec.blob) return '';
+      return blobToDataUrl(rec.blob);
+    }).catch(function () { return ''; });
+  }
+
+  /* ---------- DOM：把 <img src="idb:xxx"> 换成真图 ---------- */
+  function repaintKey(key) {
+    var u = objURLs.get(key);
+    if (!u) return;
+    var nodes = document.querySelectorAll('img[data-imgref="' + key + '"]');
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].src = u;
+      nodes[i].style.visibility = '';
+    }
+  }
+
+  function handleRefImg(img) {
+    if (!img || img.tagName !== 'IMG') return;
+    var src = img.getAttribute('src') || '';
+    if (src.indexOf(PREFIX) !== 0) return;
+    var key = src.slice(PREFIX.length);
+    if (!key) return;
+    img.setAttribute('data-imgref', key);
+    var u = objURLs.get(key);
+    if (u) { img.src = u; img.style.visibility = ''; return; }
+    img.style.visibility = 'hidden';
+    loadObjUrl(key).then(function (url) {
+      if (url) { repaintKey(key); return; }
+      // 图片库里的这条没了（比如被清理）：先放占位图，别显示碎图
+      var nodes = document.querySelectorAll('img[data-imgref="' + key + '"]');
+      for (var i = 0; i < nodes.length; i++) { nodes[i].style.visibility = ''; nodes[i].src = PLACEHOLDER; }
+    });
+  }
+
+  function scanAll() {
+    var imgs = document.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) handleRefImg(imgs[i]);
+  }
+
+  function startObserve() {
+    if (!document.body || !window.MutationObserver) return;
+    new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'attributes') { handleRefImg(m.target); continue; }
+        var added = m.addedNodes;
+        if (!added) continue;
+        for (var j = 0; j < added.length; j++) {
+          var n = added[j];
+          if (n.nodeType !== 1) continue;
+          if (n.tagName === 'IMG') handleRefImg(n);
+          else if (n.querySelectorAll) {
+            var subs = n.querySelectorAll('img');
+            for (var k = 0; k < subs.length; k++) handleRefImg(subs[k]);
+          }
+        }
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+  }
+
+  /* ---------- 容量清理：优先删「没被任何条目引用」的最旧文件 ---------- */
+  function referencedKeys() {
+    var set = new Set();
+    var push = function (v) {
+      if (typeof v === 'string' && v.indexOf(PREFIX) === 0) set.add(v.slice(PREFIX.length));
+    };
+    var lists = [];
+    try { lists.push(menuItemsList || []); } catch (e) {}
+    try { lists.push(recipeItemsList || []); } catch (e) {}
+    try { lists.push(wishItems || []); } catch (e) {}
+    lists.forEach(function (list) {
+      (list || []).forEach(function (it) {
+        if (!it) return;
+        push(it.localImage); push(it.localThumbnail); push(it.image);
+        if (Array.isArray(it.methodImages)) it.methodImages.forEach(push);
+        if (Array.isArray(it.notes)) {
+          it.notes.forEach(function (n) {
+            if (n && Array.isArray(n.photos)) n.photos.forEach(push);
+          });
+        }
+      });
+    });
+    // 兜底：本地存储里任何地方出现过的 idb: 引用都算「在用」，宁可少清也不误删
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        var v = localStorage.getItem(k);
+        if (!v || v.indexOf(PREFIX) === -1) continue;
+        var hits = v.match(/idb:[A-Za-z0-9_\-]+/g) || [];
+        hits.forEach(function (h) { set.add(h.slice(PREFIX.length)); });
+      }
+    } catch (e) {}
+    return set;
+  }
+
+  function cleanup() {
+    return store('readonly').then(function (st) {
+      return new Promise(function (resolve) {
+        var rows = [], total = 0;
+        var cur = st.openCursor();
+        cur.onsuccess = function () {
+          var c = cur.result;
+          if (c) {
+            var v = c.value || {};
+            rows.push({ key: c.key, ts: v.ts || 0, size: v.size || 0 });
+            total += (v.size || 0);
+            c.continue();
+          } else resolve({ rows: rows, total: total });
+        };
+        cur.onerror = function () { resolve({ rows: rows, total: total }); };
+      });
+    }).then(function (info) {
+      if (!info || info.total <= LIMIT) return;
+      var refd = referencedKeys();
+      info.rows.sort(function (a, b) { return a.ts - b.ts; });
+      var total = info.total, victims = [];
+      for (var i = 0; i < info.rows.length && total > LIMIT; i++) {
+        var r = info.rows[i];
+        if (refd.has(String(r.key))) continue;      // 还在用，别删
+        victims.push(r.key);
+        total -= r.size;
+      }
+      if (!victims.length) { console.warn('图片库超过上限，但剩下的都是正在用的图，先不清理'); return; }
+      return store('readwrite').then(function (st) {
+        victims.forEach(function (k) { try { st.delete(k); } catch (e) {} });
+      }).then(function () {
+        console.log('图片库已清理', victims.length, '个旧文件');
+      });
+    }).catch(function (e) { console.warn('图片库清理失败:', e && e.message); });
+  }
+
+  /* ---------- 老数据迁移：base64 图 -> 图片库 ---------- */
+  function migrateLegacy() {
+    if (idbDead) return Promise.resolve(0);
+    var lists = [];
+    try { lists.push(menuItemsList || []); } catch (e) {}
+    try { lists.push(recipeItemsList || []); } catch (e) {}
+    try { lists.push(wishItems || []); } catch (e) {}
+    var tasks = [];
+    var changed = 0;
+    var convert = function (obj, key) {
+      var v = obj && obj[key];
+      if (typeof v !== 'string' || v.indexOf('data:') !== 0 || v.length < 1024) return;
+      tasks.push(imgRefPut(v, 'legacy').then(function (ref) {
+        if (ref && ref.indexOf(PREFIX) === 0) { obj[key] = ref; changed++; }
+      }));
+    };
+    lists.forEach(function (list) {
+      (list || []).forEach(function (it) {
+        if (!it) return;
+        convert(it, 'localImage');
+        convert(it, 'localThumbnail');
+        if (Array.isArray(it.methodImages)) {
+          it.methodImages.forEach(function (u, i) {
+            if (typeof u === 'string' && u.indexOf('data:') === 0 && u.length >= 1024) {
+              tasks.push(imgRefPut(u, 'method').then(function (ref) {
+                if (ref && ref.indexOf(PREFIX) === 0) { it.methodImages[i] = ref; changed++; }
+              }));
+            }
+          });
+        }
+        if (Array.isArray(it.notes)) {
+          it.notes.forEach(function (n) {
+            if (!n || !Array.isArray(n.photos)) return;
+            n.photos.forEach(function (u, i) {
+              if (typeof u === 'string' && u.indexOf('data:') === 0 && u.length >= 1024) {
+                tasks.push(imgRefPut(u, 'note').then(function (ref) {
+                  if (ref && ref.indexOf(PREFIX) === 0) { n.photos[i] = ref; changed++; }
+                }));
+              }
+            });
+          });
+        }
+      });
+    });
+    if (!tasks.length) return Promise.resolve(0);
+    return tasks.reduce(function (chain, t) { return chain.then(function () { return t; }); }, Promise.resolve())
+      .then(function () {
+        if (!changed) return 0;
+        try { if (typeof saveDataToLocal === 'function') saveDataToLocal(); } catch (e) {}
+        try { if (typeof saveRecipeItems === 'function') saveRecipeItems(); } catch (e) {}
+        ['renderMenuManagement', 'renderRecipeManagement', 'renderWishManagement', 'renderWeeklyList', 'renderCalendar'].forEach(function (fn) {
+          try { if (typeof window[fn] === 'function') window[fn](); } catch (e) {}
+        });
+        console.log('已把', changed, '张内嵌图片搬进 IndexedDB');
+        return changed;
+      })
+      .catch(function (e) { console.warn('图片迁移失败:', e && e.message); return 0; });
+  }
+
+  /* ---------- 导出 / 云同步：引用换回 data URL ---------- */
+  function imgRefInlineDeep(input, maxBytes) {
+    maxBytes = maxBytes || (30 * 1024 * 1024);
+    var clone;
+    try { clone = JSON.parse(JSON.stringify(input)); } catch (e) { return Promise.resolve(input); }
+    var jobs = [];
+    var walk = function (node) {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { for (var i = 0; i < node.length; i++) walk(node[i]); return; }
+      Object.keys(node).forEach(function (k) {
+        var v = node[k];
+        if (typeof v === 'string' && v.indexOf(PREFIX) === 0) jobs.push({ obj: node, key: k });
+        else if (v && typeof v === 'object') walk(v);
+      });
+    };
+    walk(clone);
+    var budget = maxBytes;
+    return jobs.reduce(function (chain, job) {
+      return chain.then(function () {
+        var ref = String(job.obj[job.key] || '');
+        var key = ref.slice(PREFIX.length);
+        return imgRefDataUrl(key).then(function (dataUrl) {
+          if (!dataUrl || dataUrl.length > budget) { job.obj[job.key] = ''; return; }   // 太大就不塞进备份，避免文件爆炸
+          budget -= dataUrl.length;
+          job.obj[job.key] = dataUrl;
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      if (jobs.length) console.log('备份打包：已把', jobs.length, '张图片引用还原为内嵌数据');
+      return clone;
+    });
+  }
+
+  /* ---------- 对外接口 ---------- */
+  window.imgRefPut = imgRefPut;
+  window.imgRefDataUrl = imgRefDataUrl;
+  window.imgRefInlineDeep = imgRefInlineDeep;
+  window.imgRefMigrate = migrateLegacy;
+  window.imgRefCleanup = cleanup;
+  window.imgRefSetLimit = function (mb) { LIMIT = Math.max(1, Math.round(mb * 1024 * 1024)); return LIMIT; };
+  window.imgRefIsRef = function (v) { return typeof v === 'string' && v.indexOf(PREFIX) === 0; };
+
+  // 备份打包统一出口：把图片引用还成 data URL（供导出 / 上传 / 静默同步共用）
+  window.buildSyncDataForTransfer = function (maxBytes) {
+    return Promise.resolve().then(function () {
+      var data = (typeof buildSyncData === 'function') ? buildSyncData() : {};
+      return imgRefInlineDeep(data, maxBytes);
+    });
+  };
+
+  // 与已有图片缓存协作：idb: 引用原样交给下面的解析器，别当远端图处理
+  if (typeof window.imgCacheSrc === 'function') {
+    var origCacheSrc = window.imgCacheSrc;
+    window.imgCacheSrc = function (src) {
+      if (typeof src === 'string' && src.indexOf(PREFIX) === 0) return src;
+      return origCacheSrc.apply(this, arguments);
+    };
+  }
+  if (typeof window.imgCacheGetLocalSrc === 'function') {
+    var origGetLocal = window.imgCacheGetLocalSrc;
+    window.imgCacheGetLocalSrc = function (src) {
+      if (typeof src === 'string' && src.indexOf(PREFIX) === 0) {
+        return imgRefDataUrl(src.slice(PREFIX.length)).then(function (d) {
+          if (d) return d;
+          throw new Error('本地图片库读取失败');
+        });
+      }
+      return origGetLocal.apply(this, arguments);
+    };
+  }
+
+  /* ---------- 启动 ---------- */
+  function boot() {
+    openDB().then(function (db) {
+      if (!db) {
+        console.warn('图片库(IndexedDB)不可用：图片仍以 base64 内嵌在 localStorage（上限约 5MB）。'
+          + (location.protocol === 'file:'
+            ? '当前是双击打开的本地文件，浏览器禁用了 IndexedDB。要用大容量图片库，请改用 http(s) 访问（例如挂到 Gitee Pages 或用手机浏览器打开线上地址）。'
+            : '请检查浏览器隐私/无痕模式设置。'));
+        return;
+      }
+      try {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+      } catch (e) {}
+      try {
+        if (navigator.storage && navigator.storage.estimate) {
+          navigator.storage.estimate().then(function (est) {
+            var quotaMB = Math.round((est.quota || 0) / 1048576);
+            console.log('本机存储：已用约', Math.round((est.usage || 0) / 1048576), 'MB，可用约', quotaMB, 'MB');
+            // 浏览器给的额度小（手机常见）时，上限跟着收窄，别把整台设备的空间吃光
+            if (quotaMB > 0) {
+              var cap = Math.floor(quotaMB * 1048576 * 0.4);
+              var floor = 60 * 1024 * 1024;
+              LIMIT = Math.min(LIMIT, Math.max(floor, cap));
+              console.log('图片库上限设为约', Math.round(LIMIT / 1048576), 'MB');
+            }
+          });
+        }
+      } catch (e) {}
+      startObserve();
+      scanAll();
+      setTimeout(function () { migrateLegacy(); }, 900);   // 等主数据加载完再搬老图
+      cleanup();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 </script>
 </body>
