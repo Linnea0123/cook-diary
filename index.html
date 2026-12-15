@@ -13,9 +13,17 @@
         try { isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) {}
         if (!isTouch) return;
         var lastEl = null, lastSize = '';
+        // 搜索框是紧凑胶囊，必须保持原有字号；聚焦时放大到16px会把它撑高，视觉跳变
+        function isSearchInput(el) {
+            if (el.closest && el.closest('.tb-search')) return true;
+            if (/search/i.test(el.id || '')) return true;
+            if (/搜索/.test(el.getAttribute && el.getAttribute('placeholder') || '')) return true;
+            return false;
+        }
         document.addEventListener('focusin', function (e) {
             var el = e.target;
             if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+            if (isSearchInput(el)) return;   // 搜索框保持原样式，不改字号、不撑高
             lastEl = el;
             lastSize = el.style.fontSize || '';
             el.style.fontSize = '16px';
@@ -97,6 +105,9 @@ window.imgCacheSrc = function (src) {
 }
 /* 胶囊右侧的本周数量 */
 .filter-cat .fc-num, .calendar-filter-cat .fc-num { margin-left: 4px; font-size: 0.9em; font-weight: 600; opacity: .75; }
+/* 计划页「食材」切换按钮：与普通分类胶囊区分 */
+.ingredients-view-btn { background: #fff2e6 !important; color: #d07a20 !important; border: 1px solid #ffd4a8; font-weight: 600; }
+.ingredients-view-btn.active { background: #ff9d3d !important; color: #fff !important; border-color: #ff9d3d; }
 
 
 
@@ -1844,6 +1855,7 @@ window.sortTriSvg = sortTriSvg;
     <span class="filter-cat" data-cat="水果">水果</span>
     <span class="filter-cat" data-cat="配菜" style="display:none;">配菜</span>
     <span class="filter-cat" data-cat="调料" style="display:none;">调料</span>
+    <span class="filter-cat ingredients-view-btn" data-cat="__ingredients" style="margin-left:auto;" title="把菜谱展开成食材显示">食材</span>
 </div>
             <div id="weeklyListContainer"></div>
             
@@ -2456,6 +2468,12 @@ window.sortTriSvg = sortTriSvg;
     <textarea id="editRecipeMethod" class="auto-height-textarea" placeholder="做法步骤..."></textarea>
 </div>
 
+<!-- 备注 -->
+<div class="form-group" id="editGroupNote">
+    <label style="font-weight:500;">备注</label>
+    <textarea id="editRecipeNote" class="auto-height-textarea" placeholder="备注（可选）..."></textarea>
+</div>
+
 <!-- 做法图片 -->
 <div class="form-group" id="editGroupMethodImage">
     <label style="font-weight:500;">做法图片</label>
@@ -3057,6 +3075,8 @@ function showRecipeDetail(recipeName, target) {
         ${seasoningHtml}
         <div style="margin-bottom:6px;"><span style="color:#888; font-size:0.65rem;">做法</span></div>
         <div style="background:#fcfcfc; border:1px solid #f0f0f0; padding:12px; border-radius:10px; font-size:0.7rem; line-height:1.6; white-space:pre-wrap; color:#555;">${escapeHtml(recipe.method || '未填写做法')}</div>
+        ${recipe.note && String(recipe.note).trim() ? `<div style="margin-top:12px; margin-bottom:6px;"><span style="color:#888; font-size:0.65rem;">备注</span></div>
+        <div style="background:#fffdf5; border:1px solid #f5e9c8; padding:12px; border-radius:10px; font-size:0.7rem; line-height:1.6; white-space:pre-wrap; color:#7a6a35;">${escapeHtml(recipe.note)}</div>` : ''}
         ${methodImagesHtml}
         ${notesHtml}
         ${linkHtml}
@@ -3100,6 +3120,7 @@ async function saveEditedRecipe() {
         return;
     }
     const newMethod = document.getElementById('editRecipeMethod').value;
+    const newNote = document.getElementById('editRecipeNote') ? document.getElementById('editRecipeNote').value : '';
     const newUrl = document.getElementById('editRecipeUrl').value;
     const newIngredients = document.getElementById('editRecipeIngredients').value;
 const newSeasoning = document.getElementById('editRecipeSeasoning').value;
@@ -3174,6 +3195,7 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
         wishItem.name = newName;
         wishItem.category = newCategory;
         wishItem.method = newMethod;
+        wishItem.note = newNote;
         wishItem.recipeUrl = newUrl;
         wishItem.ingredients = document.getElementById('editRecipeIngredients').value;
         wishItem.seasoning = document.getElementById('editRecipeSeasoning').value;
@@ -3199,6 +3221,7 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
                 name: newName,
                 category: newCategory,
                 method: newMethod,
+                note: newNote,
                 recipeUrl: newUrl,
                  ingredients: document.getElementById('editRecipeIngredients').value,
             seasoning: document.getElementById('editRecipeSeasoning').value,
@@ -3232,6 +3255,7 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
                 name: newName,
                 category: newCategory,
                 method: newMethod,
+                note: newNote,
                 ingredients: newIngredients,
                 seasoning: newSeasoning,
                 sideDish: newSideDish,
@@ -3251,6 +3275,7 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
                 recipe.name = newName;
                 recipe.category = newCategory;
                 recipe.method = newMethod;
+                recipe.note = newNote;
                 recipe.ingredients = newIngredients;
                 recipe.seasoning = newSeasoning;
                 recipe.sideDish = newSideDish;
@@ -3313,6 +3338,7 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
             vegSub: vegSub,
             proteinSub: proteinSub,
             method: newMethod,
+            note: newNote,
             ingredients: newIngredients,  // ← 添加
     seasoning: newSeasoning,
             sideDish: newSideDish,
@@ -3336,6 +3362,7 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
             if (vegSub) recipe.vegSub = vegSub; else delete recipe.vegSub;
             if (proteinSub) recipe.proteinSub = proteinSub; else delete recipe.proteinSub;
             recipe.method = newMethod;
+            recipe.note = newNote;
             recipe.ingredients = newIngredients;  // ← 添加
     recipe.seasoning = newSeasoning;
             recipe.sideDish = newSideDish;
@@ -3573,10 +3600,44 @@ function renderWeeklyList() {
 
     const filterByCategory = (foodNames) => {
         if (currentListFilter === 'all') return foodNames;
+        // 「食材」视图：不按分类过滤，改在下方展开成食材（含去重、过滤配菜/调料）
+        if (currentListFilter === '__ingredients') return expandFoodsToIngredients(foodNames);
         return foodNames.filter(food => {
             const recipe = findFoodItemWL(food);
             return recipe && recipe.category === currentListFilter;
         });
+    };
+
+    // 「食材」视图：把餐次里的每个名字展开成真正要吃的食材
+    // - 若是菜谱（有 ingredients 字段）：取其食材行，清洗掉用量，作为食材
+    // - 若本身是食材：直接保留
+    // - 过滤掉归到「配菜」「调料」的项；去重；清洗后空行丢弃
+    const expandFoodsToIngredients = (foodNames) => {
+        const out = [];
+        const seen = new Set();
+        (foodNames || []).forEach(food => {
+            const item = findFoodItemWL(food);
+            let candidates = [];
+            // 菜谱：展开它的食材字段（只取 ingredients，不含配菜 sideDish / 调料 seasoning）
+            if (item && item.ingredients && String(item.ingredients).trim()) {
+                candidates = String(item.ingredients).split('\n')
+                    .map(raw => cleanIngredientName(raw))
+                    .filter(n => n && !/^(食材|材料|调料|配料|做法|作法|步骤)/.test(n));
+            } else {
+                // 本身就是食材（或库里查不到的名字）：原样作为一个食材
+                candidates = [food];
+            }
+            candidates.forEach(name => {
+                const hit = findFoodItemWL(name);
+                const cat = hit ? hit.category : guessFoodCategory(name);
+                if (cat === '配菜' || cat === '调料') return;   // 只要食材
+                const key = normFoodName(name);
+                if (!key || seen.has(key)) return;
+                seen.add(key);
+                out.push(name);
+            });
+        });
+        return out;
     };
     
     const getTagClass = (foodName) => {
@@ -3761,6 +3822,8 @@ function renderCategoryCounts(selector, names) {
     });
     document.querySelectorAll(selector).forEach(chip => {
         const cat = chip.getAttribute('data-cat') || chip.getAttribute('data-cal-cat');
+        // 「食材」是视图切换按钮，不参与分类数量统计
+        if (cat === '__ingredients') return;
         const n = (cat === 'all') ? total : (counts[cat] || 0);
         let num = chip.querySelector('.fc-num');
         if (!num) {
@@ -5986,6 +6049,7 @@ function applyEditModalLayout(mode) {
     toggle('editGroupSideDish', !simple);
     toggle('editGroupSeasoning', !simple);
     toggle('editGroupMethod', !simple);
+    toggle('editGroupNote', !simple);
     toggle('editGroupMethodImage', !simple);
     toggle('editGroupUrl', !simple);
     toggle('editGroupMenuRecipeLink', simple);
@@ -6158,6 +6222,7 @@ function startLinkedRecipe() {
                 if (typeof renderIngredientTags === 'function') renderIngredientTags();
             }
             if (srcItem.method) document.getElementById('editRecipeMethod').value = srcItem.method;
+            if (srcItem.note && document.getElementById('editRecipeNote')) document.getElementById('editRecipeNote').value = srcItem.note;
             if (srcItem.seasoning) {
                 document.getElementById('editRecipeSeasoning').value = srcItem.seasoning;
                 if (typeof syncSeasoningTagsFromTextarea === 'function') syncSeasoningTagsFromTextarea();
@@ -6195,6 +6260,7 @@ function moveItemToRecipe() {
         seasoning: item.seasoning || '',
         sideDish: item.sideDish || '',
         method: item.method || '',
+        note: item.note || '',
         recipeUrl: item.recipeUrl || '',
         image: item.localImage || item.image || '',
         thumbnail: item.localThumbnail || '',
@@ -6218,6 +6284,7 @@ function moveItemToRecipe() {
             if (typeof syncSideDishTagsFromTextarea === 'function') syncSideDishTagsFromTextarea();
         }
         document.getElementById('editRecipeMethod').value = draft.method;
+        if (document.getElementById('editRecipeNote')) document.getElementById('editRecipeNote').value = draft.note || '';
         document.getElementById('editRecipeUrl').value = draft.recipeUrl;
         window._tempMethodImages = draft.methodImages;
         if (typeof renderMethodImagesEditable === 'function') renderMethodImagesEditable();
@@ -6269,6 +6336,7 @@ function openEditModal(id, target) {
     document.getElementById('editRecipeName').value = item.name;
     window._editOriginName = item.name;   // 记下原名，改名保存时同步饮食记录
     document.getElementById('editRecipeMethod').value = item.method || '';
+    if (document.getElementById('editRecipeNote')) document.getElementById('editRecipeNote').value = item.note || '';
     document.getElementById('editRecipeUrl').value = item.recipeUrl || '';
     document.getElementById('editRecipeCategory').value = item.category;
     const vegSubInput = document.getElementById('editRecipeVegSub');
@@ -6346,6 +6414,7 @@ function openEditModal(id, target) {
     const editIngredients = document.getElementById('editRecipeIngredients');
     const editSeasoning = document.getElementById('editRecipeSeasoning');
     const editMethod = document.getElementById('editRecipeMethod');
+    const editNote = document.getElementById('editRecipeNote');
     
     // 使用 setTimeout 确保 DOM 完全渲染后再计算高度
     setTimeout(function() {
@@ -6360,6 +6429,10 @@ function openEditModal(id, target) {
         if (editMethod) {
             editMethod.style.height = 'auto';
             editMethod.style.height = editMethod.scrollHeight + 'px';
+        }
+        if (editNote) {
+            editNote.style.height = 'auto';
+            editNote.style.height = editNote.scrollHeight + 'px';
         }
     }, 50);
     
@@ -6390,6 +6463,7 @@ function openAddModal(target) {
     // 清空编辑表单
     document.getElementById('editRecipeName').value = '';
     document.getElementById('editRecipeMethod').value = '';
+    if (document.getElementById('editRecipeNote')) document.getElementById('editRecipeNote').value = '';
     document.getElementById('editRecipeUrl').value = '';
     document.getElementById('editRecipeIngredients').value = '';
     if (typeof renderIngredientTags === 'function') renderIngredientTags();
@@ -6946,8 +7020,14 @@ function normalizeSideDishName(name) {
     const s = String(name == null ? '' : name).trim();
     // 蒜系统一算「大蒜」（含单独的“蒜”本身）
     if (/^蒜(?:末|蓉|泥|瓣|头|碎|粒|花)?$/.test(s)) return '大蒜';
+    if (s === '酱油') return '生抽';   // 口语“酱油”即“生抽”
     const m = s.match(/^(葱|姜|香菜|芫荽|辣椒|小米辣|尖椒|杭椒)(?:末|花|片|丝|段|块|粒|蓉|泥|碎|丁|条|圈|瓣)$/);
     return m ? m[1] : s;
+}
+// 导入名称归一：调料/食材分流时把“酱油”统一成“生抽”
+function normalizeImportedName(name) {
+    const s = String(name == null ? '' : name).trim();
+    return s === '酱油' ? '生抽' : s;
 }
 // 把一段(食材/调料)文本按名称重新分流到 食材/配料/调料
 function routeImportedItems(texts) {
@@ -6960,8 +7040,14 @@ function routeImportedItems(texts) {
             const nn = normalizeSideDishName(t);
             if (side.indexOf(nn) === -1) side.push(nn);   // 归一化后去重：蒜末 + 蒜 → 只留一个「蒜」
         }
-        else if (c === 'seasoning') sea.push(t);
-        else ing.push(t);
+        else if (c === 'seasoning') {
+            const nn = normalizeImportedName(t);
+            if (sea.indexOf(nn) === -1) sea.push(nn);
+        }
+        else {
+            const nn = normalizeImportedName(t);
+            if (ing.indexOf(nn) === -1) ing.push(nn);
+        }
     });
     return { ing: ing, side: side, sea: sea };
 }
@@ -8037,6 +8123,7 @@ function openWishEdit(recipeName) {
     document.getElementById('editRecipeName').value = item.name;
     window._editOriginName = item.name;
     document.getElementById('editRecipeMethod').value = item.method || '';
+    if (document.getElementById('editRecipeNote')) document.getElementById('editRecipeNote').value = item.note || '';
     document.getElementById('editRecipeUrl').value = item.recipeUrl || '';
     document.getElementById('editRecipeCategory').value = item.category;
     document.getElementById('editRecipeIngredients').value = item.ingredients || '';
@@ -8161,6 +8248,7 @@ function openWishEdit(recipeName) {
         const ingredientsTa = document.getElementById('editRecipeIngredients');
         const seasoningTa = document.getElementById('editRecipeSeasoning');
         const methodTa = document.getElementById('editRecipeMethod');
+        const noteTa = document.getElementById('editRecipeNote');
         
         if (ingredientsTa) {
             ingredientsTa.style.height = 'auto';
@@ -8173,6 +8261,10 @@ function openWishEdit(recipeName) {
         if (methodTa) {
             methodTa.style.height = 'auto';
             methodTa.style.height = methodTa.scrollHeight + 'px';
+        }
+        if (noteTa) {
+            noteTa.style.height = 'auto';
+            noteTa.style.height = noteTa.scrollHeight + 'px';
         }
     }, 50);  // 延迟50毫秒，等DOM完全渲染
 
@@ -8192,6 +8284,7 @@ function addToWish() {
     // 清空表单
     document.getElementById('editRecipeName').value = '';
     document.getElementById('editRecipeMethod').value = '';
+    if (document.getElementById('editRecipeNote')) document.getElementById('editRecipeNote').value = '';
     document.getElementById('editRecipeUrl').value = '';
     document.getElementById('editRecipeCategory').value = '蔬菜';
     
@@ -10104,7 +10197,7 @@ function closeImagePreview() {
 
 // 初始化所有自动调整的textarea
 function initAutoResizeTextareas() {
-    const textareas = ['editRecipeIngredients', 'editRecipeSeasoning', 'editRecipeMethod'];
+    const textareas = ['editRecipeIngredients', 'editRecipeSeasoning', 'editRecipeMethod', 'editRecipeNote'];
     textareas.forEach(id => {
         const ta = document.getElementById(id);
         if (ta) {
@@ -10568,6 +10661,7 @@ async function importRecipeFromLink() {
         document.getElementById('editRecipeIngredients').value = routed.ing.join('\n');
         if (typeof renderIngredientTags === 'function') renderIngredientTags();
         document.getElementById('editRecipeMethod').value = xhsStripStepNums(d.method || '');
+        if (document.getElementById('editRecipeNote')) document.getElementById('editRecipeNote').value = '';
         var season = routed.sea;
         document.getElementById('editRecipeSeasoning').value = season.join('\n');
         if (typeof loadCustomSeasonings === 'function' && typeof saveCustomSeasonings === 'function' && season.length) {
@@ -11616,6 +11710,7 @@ function renderMethodImagesEditable() {
                 name: name,
                 category: cat,
                 method: document.getElementById('editRecipeMethod') ? document.getElementById('editRecipeMethod').value : ((src && src.method) || ''),
+                note: document.getElementById('editRecipeNote') ? document.getElementById('editRecipeNote').value : ((src && src.note) || ''),
                 recipeUrl: document.getElementById('editRecipeUrl') ? document.getElementById('editRecipeUrl').value : ((src && src.recipeUrl) || ''),
                 localImage: (src && (src.localImage || src.image)) || '',
                 localThumbnail: (src && src.localThumbnail) || '',
