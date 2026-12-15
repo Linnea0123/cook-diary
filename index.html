@@ -997,6 +997,13 @@ window.imgCacheSrc = function (src) {
 .menu-simple-item.select-mode-item .check-mark.checked {
     background: #4a7c3f;
 }
+/* 选择模式：去掉灰色圆块，选中改为绿框 + 浅绿背景（不打勾） */
+.menu-simple-item.select-mode-item .menu-checkbox { display: none !important; }
+.menu-simple-item.select-mode-item:has(.check-mark.checked) {
+    border-color: #4a7c3f !important;
+    background: #e8f5e9 !important;
+    border-radius: 10px;
+}
 
 /* 静默同步提示 */
 .sync-toast {
@@ -1562,8 +1569,8 @@ window.imgCacheSrc = function (src) {
     position: absolute;
     top: 6px;
     right: 7px;
-    width: 15px;
-    height: 15px;
+    width: 11px;
+    height: 11px;
     background: none;
     border: none;
     box-shadow: none;
@@ -1575,8 +1582,8 @@ window.imgCacheSrc = function (src) {
     pointer-events: none;
 }
 .menu-simple-item .owned-check svg {
-    width: 15px;
-    height: 15px;
+    width: 11px;
+    height: 11px;
     display: block;
     color: #4a7c3f;
     filter: drop-shadow(0 0 1.5px rgba(255,255,255,.85));
@@ -1659,7 +1666,7 @@ textarea.auto-height {
 }
 #recipeView .menu-simple-item { padding: 0; overflow: hidden; }
 #recipeView .menu-card-photo {
-    width: 37.5%;
+    width: 70%;
     aspect-ratio: 1 / 1;
     margin: 0.5rem auto 0;
     background: #f0f0f0;
@@ -1668,11 +1675,11 @@ textarea.auto-height {
 }
 #recipeView .menu-card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #recipeView .menu-card-name {
-    font-size: 0.8rem;
+    font-size: 0.7rem;
     font-weight: 600;
     color: #444;
     text-align: center;
-    padding: 0.45rem 0.3rem;
+    padding: 0.4rem 0.3rem;
     word-break: break-word;
 }
    </style>
@@ -1859,22 +1866,8 @@ window.sortTriSvg = sortTriSvg;
 </div>
             <div id="weeklyListContainer"></div>
             
-            <footer style="display: flex; justify-content: flex-end; align-items: center; padding: 0.6rem;">
+            <footer style="border-top: none; padding: 0; margin: 0;">
     <div style="display: flex; gap: 12px; align-items: center;">
-        <button id="syncUploadCloud" style="background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center;" title="上传到云端">
-            <svg width="18" height="18" viewBox="0 0 32 32" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23.995,13.089C23.996,13.059,24,13.03,24,13c0-4.418-3.582-8-8-8c-3.814,0-6.998,2.671-7.8,6.242C5.208,12.038,3,14.757,3,18c0,3.866,3.134,7,7,7h13c3.314,0,6-2.686,6-6C29,16.026,26.834,13.564,23.995,13.089z"/>
-                <polyline points="16,21 16,13 20,17" stroke="#bbb" stroke-width="1.5" fill="none"/>
-                <line x1="12" y1="17" x2="16" y2="13" stroke="#bbb" stroke-width="1.5"/>
-            </svg>
-        </button>
-        <button id="syncDownloadCloud" style="background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center;" title="从云端恢复">
-            <svg width="18" height="18" viewBox="0 0 32 32" fill="none" stroke="#bbb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23.995,13.089C23.996,13.059,24,13.03,24,13c0-4.418-3.582-8-8-8c-3.814,0-6.998,2.671-7.8,6.242C5.208,12.038,3,14.757,3,18c0,3.866,3.134,7,7,7h13c3.314,0,6-2.686,6-6C29,16.026,26.834,13.564,23.995,13.089z"/>
-                <polyline points="16,11 16,19 12,15" stroke="#bbb" stroke-width="1.5" fill="none"/>
-                <line x1="20" y1="15" x2="16" y2="19" stroke="#bbb" stroke-width="1.5"/>
-            </svg>
-        </button>
         <button id="settingsIconBtn" style="background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center;" title="设置">
             <svg width="18" height="18" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fill="#bbb">
                 <g>
@@ -2064,7 +2057,7 @@ window.sortTriSvg = sortTriSvg;
                     <input type="text" id="settingsGiteeTokenInput" placeholder="填 Gitee 私人令牌" autocomplete="off" style="width:100%;">
                 </div>
                 <!-- 清空：最底下、靠左、小按钮 -->
-                <button id="clearAllDataBtn" style="display:block; margin:4px 0 0; padding:5px 18px; background:#ffe6e6; border:1px solid #ffaaaa; border-radius:16px; text-align:center; cursor:pointer; color:#c00; font-size:0.72rem;">清空</button>
+                <button id="clearAllDataBtn" style="display:inline-flex; align-items:center; justify-content:center; align-self:flex-start; flex:0 0 auto; width:auto; height:24px; margin:2px 0 0; padding:0 13px; background:#ffe6e6; border:1px solid #ffaaaa; border-radius:12px; cursor:pointer; color:#c00; font-size:0.68rem; line-height:1; white-space:nowrap;">清空</button>
             </div>
         </div>
     </div>
@@ -3098,7 +3091,45 @@ function openEditFromDetail() {
 }
 
 
+// 同名检测：在同一个列表里按（归一化后的）名字找重复条目，ignoreId 用来排除自己
+function findSameNameFood(list, name, ignoreId) {
+    const target = (typeof normFoodName === 'function') ? normFoodName(name) : String(name || '').trim();
+    if (!target) return null;
+    return (list || []).find(function (it) {
+        if (!it) return false;
+        if (ignoreId !== null && ignoreId !== undefined && String(it.id) === String(ignoreId)) return false;
+        const n = (typeof normFoodName === 'function') ? normFoodName(it.name) : String(it.name || '').trim();
+        return n === target;
+    }) || null;
+}
+
+// 提示重复后把光标放回菜谱名，方便直接改名
+function focusEditNameInput() {
+    const el = document.getElementById('editRecipeName');
+    if (!el) return;
+    try { el.focus(); if (el.select) el.select(); } catch (e) {}
+}
+
+// 保存入口：只做防重复点击 + 兜异常。
+// 以前保存过程中出错（比如本地存储写满）会被静默吞掉，界面一动不动，看起来就是「点了保存没提交」；
+// 现在任何错误都会弹出真实原因，不会再无声失败。
 async function saveEditedRecipe() {
+    if (window.__editSaving) { console.log('上一次保存还没结束，忽略这次点击'); return; }
+    window.__editSaving = true;
+    const saveBtnEl = document.getElementById('saveRecipeEditBtn');
+    if (saveBtnEl) { saveBtnEl.disabled = true; saveBtnEl.style.opacity = '0.6'; }
+    try {
+        await saveEditedRecipeCore();
+    } catch (err) {
+        console.error('❌ 保存未完成:', err);
+        alert('保存没有完成：' + (err && err.message ? err.message : err));
+    } finally {
+        window.__editSaving = false;
+        if (saveBtnEl) { saveBtnEl.disabled = false; saveBtnEl.style.opacity = ''; }
+    }
+}
+
+async function saveEditedRecipeCore() {
     console.log('=== saveEditedRecipe 被调用 ===');
     console.log('当前模式: currentEditIsWish =', currentEditIsWish);
     
@@ -3119,6 +3150,33 @@ async function saveEditedRecipe() {
         }
         return;
     }
+    // ===== 同名检测：食材只比食材页、菜谱只比菜谱页、收藏只比收藏夹 =====
+    // 新增（或改名）时如果撞名，直接提示并留在弹窗里，不再悄悄存出两条一模一样的。
+    // 只改图片/分类等、名字没动时不检测，避免历史上已有重复的条目连编辑都做不了。
+    const isNewItem = (currentDetailRecipeId === null || currentDetailRecipeId === undefined);
+    const nameChanged = (typeof normFoodName === 'function')
+        ? normFoodName(window._editOriginName || '') !== normFoodName(newName)
+        : String(window._editOriginName || '').trim() !== newName.trim();
+    if (isNewItem || nameChanged) {
+        let dup = null;
+        let scopeLabel = '';
+        if (currentEditIsWish === true) {
+            dup = findSameNameFood(wishItems, newName, currentEditWishId || null);
+            scopeLabel = '收藏夹';
+        } else if (currentEditTarget === 'recipe') {
+            dup = findSameNameFood(recipeItemsList, newName, isNewItem ? null : currentDetailRecipeId);
+            scopeLabel = '菜谱页';
+        } else {
+            dup = findSameNameFood(menuItemsList, newName, isNewItem ? null : currentDetailRecipeId);
+            scopeLabel = '食材页';
+        }
+        if (dup) {
+            alert(scopeLabel + '已经有「' + dup.name + '」了，不能重复添加。\n想改内容就关掉这个窗口，直接编辑那一条。');
+            focusEditNameInput();
+            return;
+        }
+    }
+
     const newMethod = document.getElementById('editRecipeMethod').value;
     const newNote = document.getElementById('editRecipeNote') ? document.getElementById('editRecipeNote').value : '';
     const newUrl = document.getElementById('editRecipeUrl').value;
@@ -3133,27 +3191,33 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
         && window._editOriginName && normFoodName(window._editOriginName) !== normFoodName(newName)) {
         try { renameMealRecords(window._editOriginName, newName); } catch (e) { console.warn('记录改名同步失败', e); }
     }
-    // 处理图片上传
+    // ===== 图片：保存绝不等图片处理 =====
+    // 选图/粘贴时已在本地压缩成 data URL（纯内存，几十毫秒），这里直接拿它保存；
+    // Gitee 上传改为后台进行，传完再把这条换成远端链接，保存不再被网络拖住。
     let finalImageUrl = window._tempEditImageDataUrl || '';
     let finalThumbnail = window._tempEditThumbnailDataUrl || '';
     const imageCleared = (window._tempEditImageDataUrl === '');   // 用户点了「删除」
-    
-    if (window._pendingImagePromise) {
-        try {
-            // 超时保护：Gitee 网络异常时 Promise 可能永不 settle，避免保存卡死
-            finalImageUrl = await Promise.race([
-                window._pendingImagePromise,
-                new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('图片上传超时')); }, 15000); })
-            ]);
-            // 缩略图别清空：上传返回的是大图地址，缩略图仍用裁剪时生成的那张；
-            // 万一没生成（比如上传先完成），就用新图现场补一张，避免列表继续显示旧缩略图
-            console.log('图片上传完成:', finalImageUrl);
-        } catch(err) {
-            console.error('图片上传失败/超时:', err);
-            // 超时不丢已有图片：保留链接导入时已上传的 URL
-            if (!finalImageUrl) finalImageUrl = window._tempEditImageDataUrl || '';
-        }
-        window._pendingImagePromise = null;
+    let pendingBgImageUpload = window._bgImageUploadPromise || null;   // 只给后台用，绝不 await
+    window._pendingImagePromise = null;   // 老逻辑不再等待，清掉避免残留
+    // 刚选完图就点保存：压缩可能还没结束，最多等 1.2 秒（纯本地压缩，正常几十毫秒），
+    // 保证这张新图一定被带上，又不会像以前那样等网络十几秒。
+    if (window._imgBusy) {
+        await new Promise(function (resolve) {
+            const t0 = Date.now();
+            (function tick() {
+                if (!window._imgBusy || Date.now() - t0 > 1200) return resolve();
+                setTimeout(tick, 40);
+            })();
+        });
+        if (window._tempEditImageDataUrl) finalImageUrl = window._tempEditImageDataUrl;
+        if (window._tempEditThumbnailDataUrl) finalThumbnail = window._tempEditThumbnailDataUrl;
+        if (window._bgImageUploadPromise) pendingBgImageUpload = window._bgImageUploadPromise;
+    }
+    // 后台还要上传（Gitee 已配置）时：先存 200px 小图占位，传完立刻换成远端大图。
+    // 这样「点保存」写进本地存储的不是上百 KB 的 base64，不容易把 5MB 的本地空间写爆。
+    if (pendingBgImageUpload && finalImageUrl && finalThumbnail && finalThumbnail !== finalImageUrl
+        && /^data:/i.test(finalImageUrl) && /^data:/i.test(finalThumbnail)) {
+        finalImageUrl = finalThumbnail;
     }
 
     // 缩略图绝不阻塞保存：没换图时沿用原缩略图；换图但没缩略图时先用原图兜底，
@@ -3233,10 +3297,14 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
             alert('已添加到收藏');
         }
         
+        // 图片是本地 data URL 时：Gitee 上传在后台继续，传完把这条换成远端链接
+        attachBackgroundImageUpload(pendingBgImageUpload,
+            (wishItems || []).find(function (w) { return w.name === newName; }), finalImageUrl);
+
         // 保存并刷新
         saveDataToLocal();
-        renderWishManagement();
-        renderMenuManagement(); // 刷新菜单页的❤️状态
+        try { renderWishManagement(); } catch (e) { console.warn('刷新收藏页失败', e); }
+        try { renderMenuManagement(); } catch (e) { console.warn('刷新食材页失败', e); } // 刷新菜单页的❤️状态
         
         // 清空临时数据
         window._tempEditImageDataUrl = null;
@@ -3270,7 +3338,7 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
             recipeItemsList.push(newRecipe);
             alert('菜谱添加成功');
         } else {
-            const recipe = recipeItemsList.find(r => r.id === currentDetailRecipeId);
+            const recipe = recipeItemsList.find(r => String(r.id) === String(currentDetailRecipeId));
             if (recipe) {
                 recipe.name = newName;
                 recipe.category = newCategory;
@@ -3286,11 +3354,15 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
             }
         }
 
+        attachBackgroundImageUpload(pendingBgImageUpload,
+            (recipeItemsList || []).find(function (r) { return r.name === newName; }), finalImageUrl);
+
         saveRecipeItems();
-        renderRecipeManagement();
-        renderMenuManagement();   // 食材卡片上的「菜谱」胶囊实时出现
-        renderWeeklyList();       // 列表页胶囊分类换色
-        renderCalendar();
+        // 刷新各自兜住：单个界面刷新出错，不能影响「已保存」的结果
+        try { renderRecipeManagement(); } catch (e) { console.warn('刷新菜谱页失败', e); }
+        try { renderMenuManagement(); } catch (e) { console.warn('刷新食材页失败', e); }   // 食材卡片上的「菜谱」胶囊实时出现
+        try { renderWeeklyList(); } catch (e) { console.warn('刷新计划列表失败', e); }     // 列表页胶囊分类换色
+        try { renderCalendar(); } catch (e) { console.warn('刷新日历失败', e); }
 
         // 若本次是「移到菜谱」：菜谱已保存成功，现在把这条从「食材」里移除
         if (pendingMoveFromMenuId) {
@@ -3352,10 +3424,11 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
         };
         menuItemsList.push(newRecipe);
         savedMenuItem = newRecipe;
-        alert('菜谱添加成功');
+        alert('食材添加成功');
     } else {
         // 编辑模式
-        const recipe = menuItemsList.find(r => r.id === currentDetailRecipeId);
+        const recipe = menuItemsList.find(r => String(r.id) === String(currentDetailRecipeId));
+        if (!recipe) console.warn('没找到要保存的食材条目，id =', currentDetailRecipeId, typeof currentDetailRecipeId);
         if (recipe) {
             recipe.name = newName;
             recipe.category = newCategory;
@@ -3381,78 +3454,119 @@ const newSeasoning = document.getElementById('editRecipeSeasoning').value;
         else delete savedMenuItem.recipeId;
     }
     
-    // 保存到 localStorage
+    attachBackgroundImageUpload(pendingBgImageUpload, savedMenuItem, finalImageUrl);
+
+    // 落盘（写满会抛出真实原因，由外层提示）
     saveDataToLocal();
-    
-    // 刷新界面
-    renderWeeklyList();
-    renderCalendar();
-    renderMenuManagement();
-    renderWishManagement();
-    
-    // 关闭编辑弹窗
+
+    // 先关窗、清临时数据，再刷新：后面刷新就算出问题，也不会让「已经存好了」看起来像没保存
     document.getElementById('recipeEditModalV2').style.display = 'none';
-    
-    // 清空临时数据
     window._tempEditImageDataUrl = null;
     window._tempEditThumbnailDataUrl = null;
+
+    // 刷新界面（每个各自兜住，互不影响）
+    try { renderWeeklyList(); } catch (e) { console.warn('刷新计划列表失败', e); }
+    try { renderCalendar(); } catch (e) { console.warn('刷新日历失败', e); }
+    try { renderMenuManagement(); } catch (e) { console.warn('刷新食材页失败', e); }
+    try { renderWishManagement(); } catch (e) { console.warn('刷新收藏页失败', e); }
 }
-// 处理本地图片上传（支持 GitHub 云端存储，带压缩）
-// 在上传成功后，同时生成缩略图
-// 修改后的 handleLocalImageUpload - 不阻塞，直接返回 Promise 供后台使用
+// ===== 后台上传：把条目里的本地 data URL 换成 Gitee 远端链接 =====
+// 保存时条目里放的是本地压缩图（立刻可用），Gitee 上传在后台继续；
+// 传完只在「这期间用户没再换图/删图」的情况下替换，不影响保存耗时。
+function attachBackgroundImageUpload(promise, item, localUrl) {
+    if (window._bgImageUploadPromise === promise) window._bgImageUploadPromise = null;   // 只消费一次
+    if (!promise || !item) return;
+    if (!localUrl) return;   // 没换图 / 用户删了图：不要动条目上的图
+    promise.then(function (remoteUrl) {
+        if (!remoteUrl || !/^https?:/i.test(String(remoteUrl))) return;
+        if (localUrl && item.localImage !== localUrl) return;   // 期间换了别的图，别覆盖
+        item.localImage = remoteUrl;
+        try { if (window.imgCacheInvalidate) window.imgCacheInvalidate(remoteUrl); } catch (e) {}
+        try { saveDataToLocal(); } catch (e) { console.warn('换成远端图地址后保存失败', e); }
+        try { if (typeof saveRecipeItems === 'function') saveRecipeItems(); } catch (e) {}
+        try { renderMenuManagement(); } catch (e) {}
+        try { renderRecipeManagement(); } catch (e) {}
+        try { renderWishManagement(); } catch (e) {}
+        try { renderWeeklyList(); } catch (e) {}
+        try { renderCalendar(); } catch (e) {}
+        console.log('图片已换成 Gitee 链接:', remoteUrl);
+    }).catch(function (e) {
+        console.warn('后台图片上传失败，继续用本地图:', e);   // 本地图已在条目里，显示不受影响
+    });
+}
+
+// 处理本地图片上传：先在本地压缩出可保存的 data URL（不联网、几十毫秒），
+// 这样「选完图马上点保存」也带得上图，保存本身也不必等 Gitee。
+// 只有配置了 Gitee 才额外在后台传一次，传完由 attachBackgroundImageUpload 换成远端链接。
 async function handleLocalImageUpload(file, previewElement, onDataUrl, onThumbnail) {
     if (!file) return;
-    
-    // ✅ 确保预览容器可见
-    if (previewElement) {
-        previewElement.style.display = 'block';
+    window._imgBusy = true;
+    try {
+    if (previewElement) previewElement.style.display = 'block';
+
+    // 1) 本地压缩成可保存的图（data URL）
+    let localDataUrl = '';
+    let compressedFile = null;
+    try {
+        compressedFile = await compressImage(file, 800, 800, 0.7);
+        localDataUrl = await new Promise(function (resolve) {
+            const r = new FileReader();
+            r.onload = function (e) { resolve(String((e.target && e.target.result) || '')); };
+            r.onerror = function () { resolve(''); };
+            r.readAsDataURL(compressedFile);
+        });
+    } catch (e) {
+        console.warn('本地图片压缩失败:', e);
     }
-    
-    // 立即生成缩略图并显示
-    const thumbnail = await compressImage(file, 200, 200, 0.5);
-    const thumbnailReader = new FileReader();
-    thumbnailReader.onload = function(e) {
-        var thumbUrl = e.target.result;
+
+    // 2) 200×200 缩略图（列表卡片用）+ 立刻把预览画出来
+    let thumbUrl = '';
+    try {
+        const thumbnail = await compressImage(file, 200, 200, 0.5);
+        thumbUrl = await new Promise(function (resolve) {
+            const r = new FileReader();
+            r.onload = function (e) { resolve(String((e.target && e.target.result) || '')); };
+            r.onerror = function () { resolve(''); };
+            r.readAsDataURL(thumbnail);
+        });
+    } catch (e) {}
+
+    const previewSrc = thumbUrl || localDataUrl;
+    if (previewElement && previewSrc) {
         if (typeof renderEditableThumb === 'function') {
             previewElement.style.position = 'relative';
-            renderEditableThumb(previewElement, thumbUrl, function(){
+            renderEditableThumb(previewElement, previewSrc, function () {
                 window._pendingImagePromise = null;
-                if (typeof window._tempEditImageDataUrl !== 'undefined') window._tempEditImageDataUrl = '';
-                previewElement.innerHTML=''; previewElement.style.display='none';
+                window._bgImageUploadPromise = null;
+                window._tempEditImageDataUrl = '';
+                window._tempEditThumbnailDataUrl = '';
+                previewElement.innerHTML = '';
+                previewElement.style.display = 'none';
             });
         } else {
-            previewElement.innerHTML = `<img src="${thumbUrl}" style="width:100%; height:100%; object-fit:cover;">`;
+            previewElement.innerHTML = '<img src="' + previewSrc + '" style="width:100%; height:100%; object-fit:cover;">';
         }
-        if (onThumbnail) onThumbnail(thumbUrl);
-    };
-    thumbnailReader.readAsDataURL(thumbnail);
-    
-    // 创建上传Promise（不等待，让它在后台执行）
-    window._pendingImagePromise = (async () => {
-        try {
-            if (isGiteeConfigured()) {
-                const compressedFile = await compressImage(file, 800, 800, 0.7);
-                const imageUrl = await uploadImageToGitHub(compressedFile);
-                console.log('图片上传成功，Gitee 链接:', imageUrl);
-                if (onDataUrl) onDataUrl(imageUrl);
-                return imageUrl;
-            } else {
-                const compressedFile = await compressImage(file, 800, 800, 0.7);
-                const base64Reader = new FileReader();
-                const base64 = await new Promise((resolve) => {
-                    base64Reader.onload = (e) => resolve(e.target.result);
-                    base64Reader.readAsDataURL(compressedFile);
-                });
-                if (onDataUrl) onDataUrl(base64);
-                return base64;
-            }
-        } catch(error) {
-            console.error('图片处理失败:', error);
-            throw error;
-        }
-    })();
-    
-    return;
+    }
+
+    // 3) 立刻交给保存逻辑：图片地址此刻已经可用，不必等任何网络
+    if (localDataUrl && onDataUrl) onDataUrl(localDataUrl);
+    if (onThumbnail) onThumbnail(thumbUrl || localDataUrl);
+
+    // 4) 配了 Gitee 才后台上传
+    window._pendingImagePromise = null;
+    window._bgImageUploadPromise = null;
+    if (isGiteeConfigured() && compressedFile) {
+        const p = (async function () {
+            const url = await uploadImageToGitHub(compressedFile);
+            console.log('图片已上传到 Gitee:', url);
+            return url;
+        })();
+        p.catch(function (e) { console.warn('图片后台上传失败:', e); });
+        window._bgImageUploadPromise = p;
+    }
+    } finally {
+        window._imgBusy = false;
+    }
 }
 
 
@@ -6338,14 +6452,24 @@ function openEditModal(id, target) {
     document.getElementById('editRecipeMethod').value = item.method || '';
     if (document.getElementById('editRecipeNote')) document.getElementById('editRecipeNote').value = item.note || '';
     document.getElementById('editRecipeUrl').value = item.recipeUrl || '';
-    document.getElementById('editRecipeCategory').value = item.category;
+    // 老数据里可能有已废弃分类（如「肉蛋禽」）：先归一化成现在的分类，
+    // 否则保存时会卡在「请选择分类」的校验上，点了保存像没提交。
+    const EDIT_CATS = ['主食', '蔬菜', '蛋白质', '油脂', '水果', '配菜', '调料'];
+    let openCat = String(item.category || '').trim();
+    if (EDIT_CATS.indexOf(openCat) === -1) {
+        if (/肉|蛋|禽|海鲜/.test(openCat)) openCat = '蛋白质';
+        else openCat = (typeof guessFoodCategory === 'function') ? guessFoodCategory(item.name) : '蔬菜';
+        if (EDIT_CATS.indexOf(openCat) === -1) openCat = '蔬菜';
+        console.log('分类已归一化：', item.category, '→', openCat);
+    }
+    document.getElementById('editRecipeCategory').value = openCat;
     const vegSubInput = document.getElementById('editRecipeVegSub');
     if (vegSubInput) vegSubInput.value = item.vegSub || '';
     if (typeof updateVegSubRow === 'function') updateVegSubRow();
     const proteinSubInput = document.getElementById('editRecipeProteinSub');
     if (proteinSubInput) {
         const ps = (item.proteinSub || '').trim();
-        proteinSubInput.value = (ps && ps !== '肉蛋禽') ? ps : (item.category === '蛋白质' ? (guessProteinSub(item.name) || '') : '');
+        proteinSubInput.value = (ps && ps !== '肉蛋禽') ? ps : (openCat === '蛋白质' ? (guessProteinSub(item.name) || '') : '');
     }
     if (typeof updateProteinSubRow === 'function') updateProteinSubRow();
     document.getElementById('editRecipeIngredients').value = item.ingredients || '';
@@ -6363,7 +6487,7 @@ function openEditModal(id, target) {
     
     // 分类标签高亮
     document.querySelectorAll('.cat-tag').forEach(tag => {
-        if (tag.getAttribute('data-cat') === item.category) {
+        if (tag.getAttribute('data-cat') === openCat) {
             tag.style.background = '#2c5e2a';
             tag.style.color = 'white';
         } else {
@@ -6406,6 +6530,8 @@ function openEditModal(id, target) {
     }
     
     window._tempEditImageDataUrl = imageSrc || null;
+    window._pendingImagePromise = null;
+    window._bgImageUploadPromise = null;   // 上一轮没传完的图不要带到这条上
     // 沿用原缩略图：没换图时保存不必重新生成缩略图（避免 await 远端图片导致保存卡顿）
     window._tempEditThumbnailDataUrl = thumbnailSrc || '';
     
@@ -6502,6 +6628,7 @@ function openAddModal(target) {
     window._tempEditImageDataUrl = null;
     window._tempEditThumbnailDataUrl = null;
     window._pendingImagePromise = null;
+    window._bgImageUploadPromise = null;
     window._tempMethodImages = [];
     window._favOriginName = '';
     if (typeof renderMethodImagesEditable === 'function') renderMethodImagesEditable();
@@ -7881,6 +8008,7 @@ document.getElementById('editImgDeleteBtn')?.addEventListener('click', function 
     window._tempEditImageDataUrl = '';      // 空字符串 = 明确删除（保存时生效）
     window._tempEditThumbnailDataUrl = '';
     window._pendingImagePromise = null;
+    window._bgImageUploadPromise = null;
     const box = document.getElementById('editImagePreview');
     if (box) box.innerHTML = '';
     const inp = document.getElementById('editRecipeImageFile');
@@ -8125,7 +8253,17 @@ function openWishEdit(recipeName) {
     document.getElementById('editRecipeMethod').value = item.method || '';
     if (document.getElementById('editRecipeNote')) document.getElementById('editRecipeNote').value = item.note || '';
     document.getElementById('editRecipeUrl').value = item.recipeUrl || '';
-    document.getElementById('editRecipeCategory').value = item.category;
+    // 收藏里的老分类同样归一化，避免保存时卡在分类校验
+    (function () {
+        const CATS = ['主食', '蔬菜', '蛋白质', '油脂', '水果', '配菜', '调料'];
+        let c = String(item.category || '').trim();
+        if (CATS.indexOf(c) === -1) {
+            if (/肉|蛋|禽|海鲜/.test(c)) c = '蛋白质';
+            else c = (typeof guessFoodCategory === 'function') ? guessFoodCategory(item.name) : '蔬菜';
+            if (CATS.indexOf(c) === -1) c = '蔬菜';
+        }
+        document.getElementById('editRecipeCategory').value = c;
+    })();
     document.getElementById('editRecipeIngredients').value = item.ingredients || '';
     if (typeof renderIngredientTags === 'function') renderIngredientTags();
     document.getElementById('editRecipeSeasoning').value = item.seasoning || '';
@@ -8334,7 +8472,28 @@ function saveDataToLocal() {
         ingredientChecked: (typeof ingredientCheckedMap !== 'undefined' ? ingredientCheckedMap : {}),
         customSeasonings: (typeof loadCustomSeasonings === 'function' ? loadCustomSeasonings() : [])
     };
-    localStorage.setItem(PAGE_ID, JSON.stringify(fullData));
+    // 本地存储约 5MB，图片 data URL 攒多了会写爆。写爆时先清掉「可由大图重新生成」的 base64 缩略图
+    // 再存一次，保证文字和图片地址一定落盘；还不行就抛出真实原因（界面会弹提示），绝不静默失败。
+    try {
+        localStorage.setItem(PAGE_ID, JSON.stringify(fullData));
+    } catch (quotaErr) {
+        console.warn('本地保存超限，先清理可再生的缩略图再重试:', quotaErr);
+        const allLists = [menuItemsList, wishItems,
+            (typeof recipeItemsList !== 'undefined' ? recipeItemsList : [])];
+        allLists.forEach(function (list) {
+            (list || []).forEach(function (it) {
+                if (!it) return;
+                const th = String(it.localThumbnail || '');
+                if (th && /^data:/i.test(th) && it.localImage && it.localImage !== it.localThumbnail) it.localThumbnail = '';
+            });
+        });
+        try {
+            localStorage.setItem(PAGE_ID, JSON.stringify(fullData));
+        } catch (quotaErr2) {
+            console.error('本地存储已满，数据没有保存:', quotaErr2);
+            throw new Error('本地存储已满（约 5MB），这条数据没存下。删掉几张旧图片后重试。');
+        }
+    }
     
     // ✅ 首次加载时不触发同步
     if (isFirstLoad) {
