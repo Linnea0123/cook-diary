@@ -1119,6 +1119,37 @@ window.imgCacheSrc = function (src) {
     display: inline-block;
 }
 
+/* 计划页：设置按钮左侧的上传 / 下载两朵云（无外框、无背景） */
+.sync-cloud-btn {
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+    width: auto;
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    line-height: 0;
+}
+.sync-cloud-btn svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+    fill: none;
+    stroke: #bbb;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.15s;
+}
+.sync-cloud-btn:hover svg { stroke: #888 !important; }
+.sync-cloud-btn:active { opacity: 0.6; }
+
 .filter-cat.active[data-cat="水果"],
 .calendar-filter-cat.active[data-cal-cat="水果"] {
     background: #C9A2D6;
@@ -1990,6 +2021,20 @@ window.sortTriSvg = sortTriSvg;
             
             <footer style="border-top: none; padding: 0; margin: 0;">
     <div style="display: flex; gap: 12px; align-items: center;">
+        <button type="button" id="syncUploadCloud" class="sync-cloud-btn" title="上传到云端" aria-label="上传到云端">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 16l-4-4-4 4"/>
+                <path d="M12 12v9"/>
+                <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+            </svg>
+        </button>
+        <button type="button" id="syncDownloadCloud" class="sync-cloud-btn" title="从云端恢复" aria-label="从云端恢复">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 17l4 4 4-4"/>
+                <path d="M12 12v9"/>
+                <path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/>
+            </svg>
+        </button>
         <button id="settingsIconBtn" style="background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center;" title="设置">
             <svg width="18" height="18" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fill="#bbb">
                 <g>
@@ -9808,7 +9853,7 @@ async function restoreFromGist() {
 // 静默同步（不弹窗，只在右下角短暂显示提示）
 let syncTimeout = null;
 
-function showSyncToast(message, isError = false) {
+function showSyncToast(message, isError = false, sticky = false) {
     let toast = document.querySelector('.sync-toast');
     if (!toast) {
         toast = document.createElement('div');
@@ -9818,11 +9863,23 @@ function showSyncToast(message, isError = false) {
     toast.textContent = message;
     toast.style.background = isError ? 'rgba(198, 40, 40, 0.9)' : 'rgba(44, 94, 42, 0.9)';
     toast.classList.add('show');
-    
+
     if (syncTimeout) clearTimeout(syncTimeout);
+    if (sticky) {
+        // 持续显示：直到调用方显式切换成功/失败提示
+        syncTimeout = null;
+        return;
+    }
     syncTimeout = setTimeout(() => {
         toast.classList.remove('show');
     }, 2000);
+}
+
+// 立即隐藏提示
+function hideSyncToast() {
+    if (syncTimeout) { clearTimeout(syncTimeout); syncTimeout = null; }
+    const toast = document.querySelector('.sync-toast');
+    if (toast) toast.classList.remove('show');
 }
 
 // 防抖函数
@@ -10456,7 +10513,7 @@ function stopUploadSpin() {
         // 强制重绘（触发浏览器重新计算样式）
         void svg.offsetHeight;
         svg.style.animation = '';
-        svg.style.stroke = '#888';
+        svg.style.stroke = '#bbb';
         console.log('✅ 旋转已停止');
     } else {
         console.warn('⚠️ 找不到云朵元素');
@@ -10478,12 +10535,18 @@ function stopDownloadSpin() {
     const svg = syncDownloadCloud?.querySelector('svg');
     if (svg) {
         svg.style.animation = '';
-        svg.style.stroke = '#888';
+        svg.style.stroke = '#bbb';
     }
 }
 // 修复上传函数
+let uploadingToCloud = false;
 async function uploadToGistWithSpin() {
     console.log('🔍 [手动上传] 开始检查配置...');
+    if (uploadingToCloud) {
+        // 正在上传中：继续显示「正在上传」，不重复发起
+        showSyncToast('☁️ 正在上传...', false, true);
+        return;
+    }
     if (!isGiteeConfigured()) {
         console.log('❌ [手动上传] 缺少 Gitee 配置');
         alert("⚠️ 请先在设置中填写 Gitee 令牌（菜谱数据改用 Gitee 仓库同步）");
@@ -10491,28 +10554,39 @@ async function uploadToGistWithSpin() {
     }
     
     console.log('✅ [手动上传] Gitee 配置有效');
+    uploadingToCloud = true;
     startUploadSpin();
-    showSyncToast('☁️ 正在上传...', false);
+    // 持续显示「正在上传」，直到上传成功或失败
+    showSyncToast('☁️ 正在上传...', false, true);
     
-    // 导出完整数据（所有业务数据统一由 buildSyncData 打包，避免遗漏；图片引用会还原成 data URL）
-    const exportData = await buildSyncDataForTransfer(8 * 1024 * 1024);
-    await slimSyncDataImages(exportData);
-    const content = JSON.stringify(exportData, null, 2);
-    console.log(`📦 [手动上传] 数据大小: ${(content.length / 1024).toFixed(1)} KB，含菜谱 ${(exportData.recipeItems || []).length} 道`);
-    
+    let uploadOk = false;
+    let errMsg = '';
     try {
+        // 导出完整数据（所有业务数据统一由 buildSyncData 打包，避免遗漏；图片引用会还原成 data URL）
+        const exportData = await buildSyncDataForTransfer(8 * 1024 * 1024);
+        await slimSyncDataImages(exportData);
+        const content = JSON.stringify(exportData, null, 2);
+        console.log(`📦 [手动上传] 数据大小: ${(content.length / 1024).toFixed(1)} KB，含菜谱 ${(exportData.recipeItems || []).length} 道`);
+
         console.log('🔄 [手动上传] 上传数据到 Gitee 仓库...');
         await giteeWriteData(content);
         console.log('✅ [手动上传] 上传成功！时间:', new Date().toLocaleTimeString());
-        showSyncToast('✅ 上传成功', false);
-        alert('✅ 上传成功！数据已保存到 Gitee 仓库');
+        uploadOk = true;
     } catch(e) {
-        console.error('❌ [手动上传] 网络错误:', e.message);
-        showSyncToast('❌ 网络错误: ' + friendlyNetError(e), true);
-        alert('❌ 网络错误: ' + friendlyNetError(e));
+        errMsg = friendlyNetError(e);
+        console.error('❌ [手动上传] 网络错误:', e && e.message);
     } finally {
         console.log('🏁 [手动上传] 完成，停止旋转');
         stopUploadSpin();
+        uploadingToCloud = false;
+    }
+
+    if (uploadOk) {
+        alert('✅ 上传成功！数据已保存到 Gitee 仓库');
+        showSyncToast('✅ 上传成功', false);
+    } else {
+        alert('❌ 网络错误: ' + errMsg);
+        showSyncToast('❌ 网络错误: ' + errMsg, true);
     }
 }
 
