@@ -12875,7 +12875,21 @@ function renderMethodImagesEditable() {
     + '#settingsIconBtn{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:300;'
     + 'background:none;border:none;padding:0;line-height:0;cursor:pointer;width:22px;height:22px;'
     + 'display:flex;align-items:center;justify-content:center;}'
-    + '#settingsIconBtn svg{width:20px;height:20px;}';
+    + '#settingsIconBtn svg{width:20px;height:20px;}'
+    // 上传 / 下载两朵云：放在 header 右上角设置按钮左侧，透明无框
+    + '#syncCloudGroup{position:absolute;top:50%;transform:translateY(-50%);z-index:300;'
+    + 'display:flex;align-items:center;gap:6px;}'
+    + '#syncCloudGroup .sync-cloud-btn{background:none;border:none;box-shadow:none;padding:0;margin:0;'
+    + 'width:22px;height:22px;display:flex;align-items:center;justify-content:center;line-height:0;cursor:pointer;}'
+    + '#syncCloudGroup .sync-cloud-btn svg{width:19px;height:19px;stroke:#bbb;}'
+    // 手机端：两朵云仍在计划页右下角悬浮（圆形白底按钮）
+    + '@media (max-width:499.98px){'
+    + '#syncCloudGroup{position:fixed;top:auto;left:auto;right:16px;bottom:20px;transform:none;'
+    + 'flex-direction:column;align-items:center;gap:10px;z-index:900;}'
+    + '#syncCloudGroup .sync-cloud-btn{width:44px;height:44px;border-radius:50%;'
+    + 'border:1px solid #e2e8e0;background:#fff;box-shadow:0 2px 8px rgba(44,94,42,0.16);}'
+    + '#syncCloudGroup .sync-cloud-btn svg{width:21px;height:21px;stroke:#888;}'
+    + '}';
 
   var MOM_COLOR = '#7ea77e';    // 妈妈：绿（取「全部」按钮的底色）
   var BABY_COLOR = '#ffb400';   // 汤汤：黄
@@ -12999,9 +13013,38 @@ function renderMethodImagesEditable() {
       if (r.width > 0) ref = r.right;
     }
     if (ref === null) ref = hostRight;
-    btn.style.right = Math.round(hostRight - ref + 14) + 'px';
+    var inset = Math.round(hostRight - ref + 14);
+    btn.style.right = inset + 'px';
+    // 两朵云紧挨在设置按钮左侧（设置按钮宽 22px + 间距 8px）
+    var cloudGroup = document.getElementById('syncCloudGroup');
+    if (cloudGroup && cloudGroup.parentElement === host) {
+      cloudGroup.style.right = (inset + 22 + 8) + 'px';
+    }
   }
   window.__alignSettings = alignSettings;
+
+  function isDesktopCloudLayout() {
+    return window.matchMedia ? window.matchMedia('(min-width: 500px)').matches : window.innerWidth >= 500;
+  }
+  // 电脑端：两朵云跟着设置按钮放到 header 右上角；手机端：留在计划页右下角悬浮
+  function layoutCloudGroup(groupEl) {
+    var group = groupEl || document.getElementById('syncCloudGroup');
+    if (!group) return;
+    if (isDesktopCloudLayout()) {
+      var tabBar = document.querySelector('.app-header .tab-bar');
+      var host = tabBar && tabBar.parentElement;
+      if (!host) return;
+      if (group.parentElement !== host) host.appendChild(group);
+      alignSettings();
+    } else {
+      var listView = document.getElementById('listView');
+      var target = listView || document.body;
+      if (group.parentElement !== target) target.appendChild(group);
+      group.style.right = '';
+      group.style.top = '';
+    }
+  }
+  window.__layoutSyncClouds = layoutCloudGroup;
 
   function buildSettingsTopRight() {
     var btn = document.getElementById('settingsIconBtn');
@@ -13012,6 +13055,19 @@ function renderMethodImagesEditable() {
     if (!host) return;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     if (btn.parentElement !== host) host.appendChild(btn);
+    // 把上传 / 下载两朵云收进同一个容器（位置由 layoutCloudGroup 按端决定）
+    var upBtn = document.getElementById('syncUploadCloud');
+    var downBtn = document.getElementById('syncDownloadCloud');
+    if (upBtn && downBtn) {
+      var group = document.getElementById('syncCloudGroup');
+      if (!group) {
+        group = document.createElement('div');
+        group.id = 'syncCloudGroup';
+      }
+      if (upBtn.parentElement !== group) group.appendChild(upBtn);
+      if (downBtn.parentElement !== group) group.appendChild(downBtn);
+      layoutCloudGroup(group);
+    }
     alignSettings();
   }
 
@@ -13028,7 +13084,7 @@ function renderMethodImagesEditable() {
     setTimeout(alignHeart, 300);
     setTimeout(alignSettings, 0);
     setTimeout(alignSettings, 300);
-    window.addEventListener('resize', function(){ alignHeart(); alignSettings(); });
+    window.addEventListener('resize', function(){ alignHeart(); layoutCloudGroup(); alignSettings(); });
     // 切页时同步显隐（包一层 switchTab，另外再用观察+点击兜底）
     try {
       if (typeof window.switchTab === 'function' && !window.__stWrappedForHeart) {
